@@ -1,5 +1,5 @@
 /* Kas Event TK — aplikasi PWA. Data di Google Sheets lewat API Apps Script (apps-script/Code.gs). */
-var APP_VERSI='2.0';
+var APP_VERSI='2.1';
 var IMG_HEAD='img/head.jpg',IMG_BANNER='img/banner.jpg';
 
 /* ================= util ================= */
@@ -138,7 +138,12 @@ function qDone(it,r){
   if(it.action==='saveTransaksi'){
     S.data.transaksi=S.data.transaksi.filter(function(t){return t._req!==it.req}).concat(tx);
     toast(r&&r.dup?'Sudah tersimpan sebelumnya':'Tersimpan'+(tx[0]?' · '+tx[0].id:''));
-  }else toast('Koreksi tersimpan · '+it.data.id+' dibatalkan');
+  }else{
+    var baru=rkDariAntre(it,false);
+    (S.rk?Promise.resolve(S.rk):kv.get('riwayat')).then(function(c){S.rk=S.rk||c||{at:0,list:[]};S.rk.list.unshift(baru);kv.set('riwayat',S.rk);rkList()});
+    toast('Koreksi tersimpan · '+it.data.id+' dibatalkan');
+  }
+  rkList();
   render();saveCache();
   if(r&&r.dup)refresh(true);
 }
@@ -229,7 +234,7 @@ function doLogin(){
     S.token=r.token;S.user=r.user;
     store.set('kas_tok',r.token);store.set('kas_user',JSON.stringify(r.user));store.set('kas_lastuser',r.user.id);
     $('#pin').value='';
-    showApp();setData(r.data);flush();
+    showApp();setData(r.data);flush();rkSync();
     if(r.mustChange)setTimeout(function(){formPin(true)},500);
   }).catch(function(e){$('#pinErr').textContent=e.net?'Tidak ada sinyal. Masuk perlu internet (sesudahnya aplikasi bisa dibuka tanpa sinyal).':errMsg(e);$('#pin').select()})
   .finally(function(){loading(false)});
@@ -241,7 +246,7 @@ function logout(){
   if(n&&!confirm(n+' catatan belum terkirim ke Google Sheets.\nCatatan itu tetap tersimpan di HP ini dan dikirim setelah masuk lagi.\n\nTetap keluar?'))return;
   if(S.token)rpc({action:'logout',token:S.token}).catch(function(){});
   S.token='';S.user=null;store.del('kas_tok');store.del('kas_user');
-  if(!n){kv.del('data');S.data={siswa:[],event:[],transaksi:[],settings:{}};S.dataAt=0}
+  S.rk=null;if(!n){kv.del('data');kv.del('riwayat');S.data={siswa:[],event:[],transaksi:[],settings:{}};S.dataAt=0}
   $('#pin').value='';showLogin();
 }
 function formPin(awal){
@@ -488,7 +493,7 @@ function vEv(){
   if(ks.length){var mx=c.katOut[ks[0]];h+='<div class="card"><div class="h2"><b>Pengeluaran per kategori</b></div>'+ks.map(function(k){return '<div class="kat"><div class="nm">'+esc(k)+'</div><div class="bar"><i style="width:'+Math.round(c.katOut[k]/mx*100)+'%"></i></div><div class="v">'+rp(c.katOut[k])+'</div></div>'}).join('')+'</div>'}
   var f=[['semua','Semua'],['masuk','Pemasukan'],['keluar','Pengeluaran']];
   var list=sortTx(c.tx.filter(function(t){return S.txf==='semua'||t.jenis===S.txf}));
-  h+='<div class="sec" style="display:flex;justify-content:space-between;align-items:center">Transaksi<button class="link" onclick="koreksiPick()">✎ Koreksi transaksi</button></div><div class="chips">'+f.map(function(x){return '<button class="chip'+(S.txf===x[0]?' on':'')+'" onclick="S.txf=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join('')+'</div>';
+  h+='<div class="sec" style="display:flex;justify-content:space-between;align-items:center">Transaksi<span><button class="link" onclick="riwayatKoreksi()">Riwayat</button> · <button class="link" onclick="koreksiPick()">✎ Koreksi</button></span></div><div class="chips">'+f.map(function(x){return '<button class="chip'+(S.txf===x[0]?' on':'')+'" onclick="S.txf=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join('')+'</div>';
   h+='<div class="card" style="padding:4px 16px">'+(list.length?list.map(txRow).join(''):'<div class="empty">'+(maskot(56,false)?'<div>'+maskot(56,false)+'</div>':'')+'Belum ada transaksi. Ketuk tombol + untuk mencatat.</div>')+'</div>';
   return h;
 }
@@ -545,13 +550,66 @@ function doKoreksi(id,ulang){
   if(ulang)formTx({event_id:t.event_id,jenis:t.jenis,kategori:t.kategori,siswa_id:t.siswa_id,nominal:t.nominal,tanggal:t.tanggal,keterangan:t.keterangan,title:'Input ulang (pengganti '+t.id+')'});
 }
 function koreksiPick(){
-  sheet('Pilih transaksi yang dikoreksi','<input class="search" id="kp_q" placeholder="Cari Trx id, nama murid, keterangan" oninput="koreksiList()" style="background:var(--card2)"><div id="kp_l"></div>');
+  sheet('Pilih transaksi yang dikoreksi','<input class="search" id="kp_q" placeholder="Cari nama murid, kelas, keterangan, Trx id" oninput="koreksiList()" style="background:var(--card2)">'+
+    '<button class="link" style="margin:0 0 8px" onclick="riwayatKoreksi()">Lihat riwayat koreksi →</button><div id="kp_l"></div>');
   koreksiList();
+}
+/** judul & keterangan baris transaksi: nama murid lebih dulu (lebih mudah dicari daripada Trx id) */
+function txLabel(t){
+  var s=t.siswa_id?siswaById(t.siswa_id):null,e=evById(t.event_id);
+  var jenis=t.periode?'Iuran '+bln(t.periode):t.kategori;
+  return {
+    t1:s?s.nama_anak+(s.kelas?' ('+s.kelas+')':''):(t.keterangan||t.kategori),
+    t2:(s?jenis:t.kategori)+' · '+(e?e.nama:'-')+' · '+tgl(t.tanggal),
+    t3:esc(t.id)+(s&&t.keterangan?' · '+esc(t.keterangan):'')
+  };
 }
 function koreksiList(){
   var q=($('#kp_q').value||'').toLowerCase();
-  var l=sortTx(S.data.transaksi.filter(function(t){if(t._req)return false;var s=t.siswa_id?siswaById(t.siswa_id):null,e=evById(t.event_id);return !q||(t.id+' '+t.keterangan+' '+t.kategori+' '+(s?s.nama_anak:'')+' '+(e?e.nama:'')+' '+t.nominal).toLowerCase().indexOf(q)>=0})).slice(0,40);
-  $('#kp_l').innerHTML=l.length?l.map(function(t){var inn=t.jenis==='masuk',e=evById(t.event_id);return '<div class="tx" onclick="koreksiForm(\''+t.id+'\')"><div class="ic '+(inn?'in':'out')+'">'+(inn?'&#8595;':'&#8593;')+'</div><div class="grow"><div class="t1">'+esc(t.keterangan||t.kategori)+'</div><div class="t2">'+esc(t.id)+' · '+esc(e?e.nama:'-')+' · '+tgl(t.tanggal)+'</div></div><div class="amt '+(inn?'in':'out')+'">'+rp(t.nominal).replace('Rp ','')+'</div></div>'}).join(''):'<div class="empty">Tidak ada transaksi yang cocok.</div>';
+  var l=sortTx(S.data.transaksi.filter(function(t){if(t._req)return false;var s=t.siswa_id?siswaById(t.siswa_id):null,e=evById(t.event_id);return !q||(t.id+' '+t.keterangan+' '+t.kategori+' '+(s?s.nama_anak+' '+(s.kelas||'')+' '+(s.nama_wali||''):'')+' '+(e?e.nama:'')+' '+(t.periode?bln(t.periode):'')+' '+t.nominal).toLowerCase().indexOf(q)>=0})).slice(0,60);
+  $('#kp_l').innerHTML=l.length?l.map(function(t){var inn=t.jenis==='masuk',L=txLabel(t);return '<div class="tx" onclick="koreksiForm(\''+t.id+'\')"><div class="ic '+(inn?'in':'out')+'">'+(inn?'&#8595;':'&#8593;')+'</div><div class="grow"><div class="t1">'+esc(L.t1)+'</div><div class="t2">'+esc(L.t2)+'</div><div class="t3">'+L.t3+'</div></div><div class="amt '+(inn?'in':'out')+'">'+rp(t.nominal).replace('Rp ','')+'</div></div>'}).join(''):'<div class="empty">Tidak ada transaksi yang cocok.</div>';
+}
+
+/* ---------- riwayat koreksi (dari sheet Log Koreksi) ---------- */
+function tglJam(s){var p=String(s||'').split(' ');return tgl(p[0])+(p[1]?' '+p[1].replace(':','.'):'')}
+/** koreksi yang masih di antrean / baru terkirim → bentuk yang sama dengan baris Log Koreksi */
+function rkDariAntre(it,pending){
+  var t=it.undo||{},s=t.siswa_id?siswaById(t.siswa_id):null,e=evById(t.event_id),n=Number(t.nominal)||0;
+  return {pending:pending,fail:it.fail||'',waktu:pending?'':today()+' '+String(new Date().getHours()).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0'),
+    oleh:S.user?S.user.nama:'',alasan:it.data.alasan||'',id:it.data.id,event:e?e.nama:'',tanggal:t.tanggal||'',keterangan:t.keterangan||'',kategori:t.kategori||'',
+    siswa_id:t.siswa_id||'',murid:s?s.nama_anak:'',periode:t.periode||'',masuk:t.jenis==='masuk'?n:0,keluar:t.jenis==='keluar'?n:0};
+}
+/** ambil riwayat di latar belakang supaya tetap bisa dilihat saat offline */
+function rkSync(){
+  if(!S.token||!navigator.onLine)return;
+  backend('riwayatKoreksi').then(function(r){S.rk={at:Date.now(),list:r||[]};kv.set('riwayat',S.rk);rkList()}).catch(function(){});
+}
+function riwayatKoreksi(){
+  S.rkErr='';
+  sheet('Riwayat koreksi','<input class="search" id="rk_q" placeholder="Cari nama murid, alasan, Trx id, siapa" oninput="rkList()" style="background:var(--card2)"><div id="rk_l"><div class="empty">Memuat…</div></div>');
+  var tampil=function(){rkList()};
+  if(S.rk)tampil();else kv.get('riwayat').then(function(c){if(c&&!S.rk){S.rk=c;tampil()}});
+  backend('riwayatKoreksi').then(function(r){S.rk={at:Date.now(),list:r||[]};kv.set('riwayat',S.rk);tampil()})
+  .catch(function(e){S.rkErr=e.net?'Tidak ada sinyal · menampilkan riwayat terakhir yang tersimpan di HP':errMsg(e);tampil()});
+}
+function rkList(){
+  var el=$('#rk_l');if(!el)return;
+  var q=(($('#rk_q')||{}).value||'').toLowerCase();
+  var antre=Q.list.filter(function(x){return x.action==='deleteTransaksi'}).map(function(x){return rkDariAntre(x,true)});
+  var all=antre.concat(S.rk?S.rk.list:[]);
+  var l=all.filter(function(r){return !q||[r.murid,r.alasan,r.id,r.oleh,r.event,r.keterangan,r.kategori].join(' ').toLowerCase().indexOf(q)>=0});
+  var info=S.rkErr?'<div class="note">'+esc(S.rkErr)+(S.rk?' ('+jam(S.rk.at)+')':'')+'</div>':'';
+  if(!S.rk&&!antre.length){el.innerHTML=info||'<div class="empty">Memuat…</div>';return}
+  el.innerHTML=info+'<div class="t2" style="margin:2px 0 6px">'+all.length+' koreksi'+(q?' · '+l.length+' cocok':'')+'</div>'+(l.length?l.map(function(r){
+    var inn=r.masuk>0,nom=r.masuk||r.keluar;
+    var judul=r.murid||r.keterangan||r.kategori||r.id;
+    var jenis=r.murid?(r.periode?'Iuran '+bln(r.periode):r.kategori):r.kategori;
+    var st=r.pending?(r.fail?'<span style="color:var(--red);font-weight:700">Gagal: '+esc(r.fail)+'</span>':'<span style="color:var(--amber);font-weight:700">Belum terkirim</span>'):'Dikoreksi '+esc(tglJam(r.waktu))+(r.oleh?' oleh <b>'+esc(r.oleh)+'</b>':'');
+    return '<div class="tx" style="align-items:flex-start"><div class="ic '+(inn?'in':'out')+'">'+(inn?'&#8595;':'&#8593;')+'</div><div class="grow">'+
+      '<div class="t1">'+esc(judul)+'</div><div class="t2">'+esc(jenis)+(r.event?' · '+esc(r.event):'')+(r.tanggal?' · '+tgl(r.tanggal):'')+'</div>'+
+      '<div class="t2" style="color:var(--tx)">Alasan: '+esc(r.alasan||'-')+'</div><div class="t3">'+st+' · '+esc(r.id)+'</div></div>'+
+      '<div class="amt" style="color:var(--tx3);text-decoration:line-through">'+(inn?'+':'−')+rp(nom).replace('Rp ','')+'</div></div>';
+  }).join(''):'<div class="empty">'+(all.length?'Tidak ada yang cocok.':'Belum ada transaksi yang dikoreksi.')+'</div>');
 }
 
 /* ---------- form transaksi ---------- */
@@ -791,6 +849,7 @@ function vMaster(){
      '<label>Nama kelas / sekolah<input id="s_nama" value="'+esc(S.data.settings.nama||'')+'"></label><button class="btn" onclick="saveNama()">Simpan nama</button>'+
      (S.data.settings.masterUrl?'<a class="btn" target="_blank" href="'+esc(S.data.settings.masterUrl)+'">Buka file Master (Sheets)</a>':'')+
      (S.data.settings.trxUrl?'<a class="btn" target="_blank" href="'+esc(S.data.settings.trxUrl)+'">Buka file Transaksi (Sheets)</a>':'')+
+     '<button class="btn" onclick="riwayatKoreksi()">Riwayat koreksi</button>'+
      '<button class="btn" onclick="call(\'load\').then(function(){toast(\'Data diperbarui\')})">Muat ulang data</button></div>';
   h+='<div class="card"><div class="h2"><b>Akun &amp; aplikasi</b></div>'+
      '<div class="kv"><span>Masuk sebagai</span><b>'+esc(S.user?S.user.nama:'-')+'</b></div>'+
@@ -933,7 +992,7 @@ function start(){
     if(!S.token||!S.user)return showLogin();
     showApp();
     if(!c)loading(true);
-    refresh(!!c).then(function(){loading(false);flush()});
+    refresh(!!c).then(function(){loading(false);flush();rkSync()});
   });
 }
 start();

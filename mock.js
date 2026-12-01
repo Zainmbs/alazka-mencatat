@@ -47,6 +47,8 @@ var Mock=(function(){
       if(String(d.lama)!==db.pins[uid]){var l2=salah(uid);throw err(l2?l2.message:'PIN lama salah. Sisa '+(5-db.salah[uid]%5)+' kali percobaan.')}
       db.pins[uid]=String(d.baru);Object.keys(db.tokens).forEach(function(k){if(db.tokens[k]===uid&&k!==b.token)delete db.tokens[k]});save();return {ok:true};
     }
+    db.log=db.log||[];
+    if(action==='riwayatKoreksi')return JSON.parse(JSON.stringify(db.log.slice().reverse()));
     var isTx=action==='saveTransaksi'||action==='deleteTransaksi';
     if(isTx&&b.reqId&&db.reqs.indexOf(b.reqId)>=0)return {partial:true,dup:true,tx:[]};
     var out=[];
@@ -61,6 +63,8 @@ var Mock=(function(){
     }
     else if(action==='deleteTransaksi'){
       if(!db.transaksi.some(function(t){return t.id===d.id}))throw err('Transaksi '+d.id+' tidak ditemukan (mungkin sudah dikoreksi)');
+      var x=db.transaksi.filter(function(t){return t.id===d.id})[0],ev=db.event.filter(function(e){return e.id===x.event_id})[0],sw=db.siswa.filter(function(w){return w.id===x.siswa_id})[0],now=new Date();
+      db.log.push({waktu:now.toISOString().slice(0,10)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),oleh:me.nama,alasan:d.alasan||'',id:x.id,event:ev?ev.nama:'Di luar event',tanggal:x.tanggal,keterangan:x.keterangan,kategori:x.kategori,siswa_id:x.siswa_id,murid:sw?sw.nama_anak:'',periode:x.periode,masuk:x.jenis==='masuk'?x.nominal:0,keluar:x.jenis==='keluar'?x.nominal:0,nota:x.nota_url||''});
       db.transaksi=db.transaksi.filter(function(t){return t.id!==d.id});
     }
     else if(action==='saveSetting'){if(d.nama)db.settings.nama=d.nama}

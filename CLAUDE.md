@@ -13,7 +13,7 @@ Versi lama (UI di Apps Script `Index.html`, cek `EMAIL_IZIN`, PIN bersama) ada d
   - `index.html` (markup), `style.css` (tema), `app.js` (semua logika UI, ES5 gaya lama: fungsi global + `onclick` inline), `config.js` (`KAS_CONFIG.API_URL`), `mock.js` (server tiruan, dimuat dinamis), `sw.js`, `manifest.webmanifest`, `img/` (hero/head/banner dari base64 lama + ikon 192/512/maskable/apple/favicon dari `assets/jerapah-asli.png`).
   - `API_URL` kosong atau URL berisi `?mock` → **mode contoh** (`mock.js`, localStorage `kas_mock6`, PIN semua pengguna `123456`, meniru token/kunci/anti-dobel, dan menolak saat `navigator.onLine` false).
 - **Backend** `apps-script/Code.gs` (bound ke Sheets Master) = **API JSON**: `doPost(e)` menerima body text/plain berisi JSON `{action, token, data, reqId}` dan selalu membalas `{ok, result}` atau `{ok:false, error, code}` (code: `AUTH`, `PIN`, `LOCKED`). `doGet` = cek kesehatan. Deploy: *Jalankan sebagai: Saya* + *Akses: Siapa saja*.
-  - Aksi tanpa token: `users`, `login {user,pin}` (balas `{token,user,mustChange,data}`). Dengan token: `logout`, `gantiPin {lama,baru}`, `load`, `saveSiswa`, `saveSiswaBulk`, `saveEvent`, `saveTransaksi`, `deleteTransaksi`, `saveSetting {nama}`.
+  - Aksi tanpa token: `users`, `login {user,pin}` (balas `{token,user,mustChange,data}`). Dengan token: `logout`, `gantiPin {lama,baru}`, `riwayatKoreksi` (isi Log Koreksi, 300 terakhir), `load`, `saveSiswa`, `saveSiswaBulk`, `saveEvent`, `saveTransaksi`, `deleteTransaksi`, `saveSetting {nama}`.
   - **PIN per pengguna**: Script Property `PIN_<id>` = `salt$hash` (SHA-256 berulang 200x). PIN awal acak 6 angka dibuat `setup()` dan ditulis ke Log eksekusi; `PINAWAL_<id>`=1 → aplikasi meminta ganti. PIN baru wajib 6–8 angka.
   - **Kunci**: CacheService `salah_<id>` / `kunci_<id>`; tiap 5x salah → kunci 15 menit (per pengguna).
   - **Sesi**: token acak 64 hex, disimpan sebagai `TOK_<sha256(token)[:40]>` = `{u, exp}` (180 hari). Ganti PIN mencabut token lain milik pengguna itu. Token kedaluwarsa dibersihkan saat login.
@@ -21,7 +21,7 @@ Versi lama (UI di Apps Script `Index.html`, cek `EMAIL_IZIN`, PIN bersama) ada d
   - Fungsi editor: `setup`, `resetPinUmma/Zainal/Admin`, `bukaKunci`, `keluarkanSemua`.
   - Kolom **Oleh** (nama pengguna) ditambahkan di akhir tabel transaksi (kolom L di sheet event, kolom T di Ringkasan bagian luar event; judul ditambah otomatis via `hdrOleh_`). Log Koreksi kolom "Oleh" kini berisi nama pengguna, bukan email.
 - **Offline**: `sw.js` cache app shell (cache-first, `config.js` network-first, font Google stale-while-revalidate). Data terakhir disimpan di IndexedDB (`kas-event-tk`/`kv`, kunci `data`), antrean di kunci `queue`. `saveTransaksi` & `deleteTransaksi` (koreksi) selalu lewat antrean (`enqueue` → `flush` satu per satu, berhenti saat tidak ada sinyal, coba lagi saat `online`/buka aplikasi/tiap 20 dtk). Baris sementara punya `_req` (tampil "Belum terkirim"), gagal ditolak server → `_fail` (Coba lagi / Batalkan). Aksi lain wajib online (`call()`).
-- **Setiap perubahan frontend wajib menaikkan `VERSI` di `sw.js`** (sekarang `kas-v1`), kalau tidak HP tetap memakai cache lama. Muncul banner "Versi baru tersedia → Muat ulang".
+- **Setiap perubahan frontend wajib menaikkan `VERSI` di `sw.js`** (sekarang `kas-v2`), kalau tidak HP tetap memakai cache lama. Muncul banner "Versi baru tersedia → Muat ulang".
 - **Jangan pernah menulis PIN/email/nomor WA asli ke repo** (repo akan publik untuk GitHub Pages).
 - Update backend = tempel ulang Code.gs → Terapkan → Kelola deployment → pensil → **Versi baru** (link /exec tetap). Panduan klik-demi-klik untuk user: `PANDUAN-PASANG.md`.
 
@@ -47,6 +47,8 @@ Kolom dibaca **berdasarkan judul kolom** (`findTable_` mencari baris judul di 20
   - Bayar beberapa bulan sekaligus → pilih bulan (chip), nominal otomatis.
 - **Iuran Sekali Bayar**: Lunas / Sebagian / Belum.
 - **Koreksi**: hanya memilih transaksi yang ada, **dibatalkan utuh** (tidak bisa sebagian), barisnya **dihapus** dari sheet, wajib alasan, dicatat di `Log Koreksi`. Ada opsi "Koreksi & input ulang yang benar" (form terisi data lama).
+- Daftar **pilih koreksi** menampilkan **nama murid (kelas)** sebagai judul + "Iuran <bulan> · event · tanggal", Trx id kecil di bawah; bisa dicari nama/kelas/wali/keterangan/Trx id (permintaan user 2026-12-01).
+- **Riwayat koreksi** (link "Riwayat" di tab Event, di layar pilih koreksi, dan tombol di Master): isi sheet Log Koreksi lewat aksi API `riwayatKoreksi`, terbaru di atas, nominal dicoret, alasan, "Dikoreksi <waktu> oleh <nama>"; koreksi yang masih antre tampil "Belum terkirim". Disimpan di IndexedDB kunci `riwayat` (diambil di latar belakang tiap buka aplikasi) supaya bisa dilihat offline.
 - Kategori pemasukan: Iuran, Donasi, Sisa kas sebelumnya, Lainnya. Pengeluaran: Konsumsi, Dekorasi, Kostum, Hadiah, Transport, Sewa, Cetak, Sosial, Lainnya.
 - Form transaksi: pilih Event (atau "Di luar event") → Kategori → **Kelas** (diingat) → Nama murid.
 - Pesan WA ke grup dengan parameter: Belum bayar + Nunggak / Nunggak saja / Belum bayar saja / Semua murid (dengan "lunas s.d."), filter kelas, teks bisa diedit, kirim via `wa.me/?text=`.

@@ -235,3 +235,4 @@ header{padding-top:calc(18px + env(safe-area-inset-top))}
 #login .user.on .av{background:var(--acc);color:var(--onacc)}
 #login input::placeholder{letter-spacing:3px;font-size:18px;color:var(--tx3)}
 #sync{z-index:15}
+.t3{font-size:11px;color:var(--tx3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

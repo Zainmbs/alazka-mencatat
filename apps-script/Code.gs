@@ -78,6 +78,7 @@ function handle_(req) {
   USER_ = sesi_(req.token);
   if (action === 'logout') { hapusToken_(req.token); return {}; }
   if (action === 'gantiPin') return gantiPin_(data || {}, req.token);
+  if (action === 'riwayatKoreksi') return riwayatKoreksi_();
 
   const actions = { load: function () {}, saveSiswa: saveSiswa_, saveSiswaBulk: saveSiswaBulk_, saveEvent: saveEvent_,
     saveTransaksi: saveTransaksi_, deleteTransaksi: deleteTransaksi_, saveSetting: saveSetting_ };
@@ -684,6 +685,24 @@ function logKoreksi_(alasan, evNama, r) {
     sh.getRange('L:M').setNumberFormat('#,##0');
   }
   sh.appendRow([new Date(), USER_ ? USER_.nama : '', alasan || '', r.id, evNama, r.tanggal, r.ket, r.kat, r.sid || '', r.murid || '', r.periode || '', r.masuk, r.keluar, r.nota || '']);
+}
+
+/** Isi sheet "Log Koreksi" (300 terakhir, terbaru dulu) untuk layar Riwayat koreksi */
+function riwayatKoreksi_() {
+  const t = trx_();
+  const sh = t ? t.getSheetByName(LOG_KOREKSI) : null;
+  if (!sh) return [];
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const jml = Math.min(last - 1, 300), tz = tz_();
+  return sh.getRange(last - jml + 1, 1, jml, H_LOG.length).getValues().reverse()
+    .filter(function (r) { return String(r[3]).trim(); })
+    .map(function (r) {
+      return { waktu: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd HH:mm') : String(r[0] || ''),
+        oleh: String(r[1] || ''), alasan: String(r[2] || ''), id: String(r[3]), event: String(r[4] || ''), tanggal: fmtDate_(r[5]),
+        keterangan: String(r[6] || ''), kategori: String(r[7] || ''), siswa_id: String(r[8] || ''), murid: String(r[9] || ''),
+        periode: fmtYm_(r[10]), masuk: n_(r[11]), keluar: n_(r[12]), nota: String(r[13] || '') };
+    });
 }
 
 function deleteTransaksi_(d) {
