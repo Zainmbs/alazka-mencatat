@@ -1,5 +1,11 @@
 /* Kas Event TK — aplikasi PWA. Data di Google Sheets lewat API Apps Script (apps-script/Code.gs). */
-var APP_VERSI='2.3';
+var APP_VERSI='2.4';
+var T0=Date.now();
+/** tutup layar pembuka: tampil minimal ±1 detik supaya animasinya terlihat, lalu memudar */
+function hideSplash(){
+  var sp=$('#splash');if(!sp||sp.hidden||sp._tutup)return;sp._tutup=1;
+  setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.hidden=true},380)},Math.max(0,1100-(Date.now()-T0)));
+}
 var IMG_HEAD='img/head.jpg',IMG_BANNER='img/banner.jpg';
 
 /* ================= util ================= */
@@ -221,7 +227,7 @@ function renderUsers(){
 }
 function pickUser(id){S.pickUser=id;renderUsers();$('#pinErr').textContent='';$('#pin').focus()}
 function showLogin(msg){
-  $('#splash').hidden=true;$('#app').hidden=true;$('#login').hidden=false;closeSheet();
+  hideSplash();$('#app').hidden=true;$('#login').hidden=false;closeSheet();
   S.pickUser=S.pickUser||store.get('kas_lastuser')||'';
   renderUsers();$('#loginTema').innerHTML=temaPicker();$('#loginLogo').innerHTML=loginLogo();
   $('#pinErr').textContent=msg||'';
@@ -243,7 +249,7 @@ function doLogin(){
   }).catch(function(e){$('#pinErr').textContent=e.net?'Tidak ada sinyal. Masuk perlu internet (sesudahnya aplikasi bisa dibuka tanpa sinyal).':errMsg(e);$('#pin').select()})
   .finally(function(){loading(false)});
 }
-function showApp(){$('#splash').hidden=true;$('#login').hidden=true;$('#app').hidden=false;render();syncBadge()}
+function showApp(){hideSplash();$('#login').hidden=true;$('#app').hidden=false;render();syncBadge()}
 function sesiHabis(msg){S.token='';store.del('kas_tok');showLogin(msg||'Sesi berakhir, silakan masuk lagi')}
 function logout(){
   var n=Q.list.length;
