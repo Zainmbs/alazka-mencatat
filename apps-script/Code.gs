@@ -19,7 +19,7 @@
  *
  * Fungsi yang dijalankan dari editor (pilih nama fungsi di atas, lalu klik Jalankan):
  *   setup            → pertama kali; membuat file Transaksi + PIN awal tiap pengguna (lihat Log eksekusi)
- *   resetPinUmmaRei / resetPinUmmaAzka / resetPinAdministrator → PIN baru acak untuk pengguna itu (lihat Log eksekusi)
+ *   resetPinUmmaRei / resetPinMamiAzka / resetPinAdministrator → PIN baru acak untuk pengguna itu (lihat Log eksekusi)
  *   bukaKunci        → membuka kunci akibat PIN salah berkali-kali
  *   keluarkanSemua   → semua HP harus masuk ulang
  */
@@ -31,7 +31,7 @@
  */
 const USERS = [
   { id: 'umma',   nama: 'Umma Rei',      sapaan: 'Umma Rei Haifa Cantik ✿', peran: 'penuh' },
-  { id: 'admin',  nama: 'Umma Azka',     sapaan: 'Umma Azka',               peran: 'lihat' },
+  { id: 'admin',  nama: 'Mami Azka',     sapaan: 'Mami Azka',               peran: 'lihat' },
   { id: 'zainal', nama: 'Administrator', sapaan: 'Administrator',           peran: 'penuh' }
 ];
 const AKSI_UBAH = ['saveSiswa', 'saveSiswaBulk', 'saveEvent', 'saveTransaksi', 'deleteTransaksi', 'saveSetting'];
@@ -222,7 +222,7 @@ function resetPin_(uid) {
   Logger.log('PIN baru untuk ' + u.nama + ': ' + pin + '  (minta ' + u.nama + ' menggantinya di menu Master → Pengaturan)');
 }
 function resetPinUmmaRei() { resetPin_('umma'); }
-function resetPinUmmaAzka() { resetPin_('admin'); }
+function resetPinMamiAzka() { resetPin_('admin'); }
 function resetPinAdministrator() { resetPin_('zainal'); }
 function bukaKunci() {
   const keys = [];
@@ -272,7 +272,7 @@ function setup() {
   sync_(true);
   Logger.log('Setup selesai.');
   if (pinBaru.length) Logger.log('PIN AWAL (catat, lalu minta tiap orang menggantinya di menu Master → Pengaturan):\n  ' + pinBaru.join('\n  '));
-  else Logger.log('PIN semua pengguna sudah ada (tidak diubah). Lupa PIN? Jalankan resetPinUmmaRei / resetPinUmmaAzka / resetPinAdministrator.');
+  else Logger.log('PIN semua pengguna sudah ada (tidak diubah). Lupa PIN? Jalankan resetPinUmmaRei / resetPinMamiAzka / resetPinAdministrator.');
   Logger.log('File transaksi: ' + trx_().getUrl());
 }
 

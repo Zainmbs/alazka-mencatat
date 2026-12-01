@@ -1,10 +1,10 @@
 /* Kas Event TK — aplikasi PWA. Data di Google Sheets lewat API Apps Script (apps-script/Code.gs). */
-var APP_VERSI='2.2';
+var APP_VERSI='2.3';
 var IMG_HEAD='img/head.jpg',IMG_BANNER='img/banner.jpg';
 
 /* ================= util ================= */
 var UMUM={id:'UMUM',nama:'Kas di luar event',mulai:'',selesai:'',budget:0,iuran:0,kategori:'Sekali Bayar'};
-var S={token:'',user:null,data:{siswa:[],event:[],transaksi:[],settings:{}},dataAt:0,recent:[],ev:null,tab:'home',filter:'semua',q:'',mq:'',txf:'semua',lapEv:null,lapBelum:true,lapRinci:true};
+var S={token:'',user:null,data:{siswa:[],event:[],transaksi:[],settings:{}},dataAt:0,recent:[],ev:null,tab:'home',filter:'semua',q:'',mq:'',txf:'semua',lapEv:null,lapBelum:true,lapRinci:true,lp:{per:'ini',bln:'',dari:'',sampai:'',belum:false,rekap:false}};
 var KAT={masuk:['Iuran','Donasi','Sisa kas sebelumnya','Lainnya'],keluar:['Konsumsi','Dekorasi','Kostum','Hadiah','Transport','Sewa','Cetak','Sosial','Lainnya']};
 function $(s){return document.querySelector(s)}
 function rp(n){return 'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID')}
@@ -210,8 +210,8 @@ function temaPicker(){var n=temaNow();return TEMAS.map(function(x){return '<butt
 applyTema(temaNow());
 
 /* ================= login: pilih nama + PIN pribadi ================= */
-var USERS_DEF=[{id:'umma',nama:'Umma Rei'},{id:'admin',nama:'Umma Azka'},{id:'zainal',nama:'Administrator'}];
-/** peran 'lihat' (Umma Azka): hanya melihat data + kirim WA; tanpa menu Master, catat, atau koreksi. Server juga menolak. */
+var USERS_DEF=[{id:'umma',nama:'Umma Rei'},{id:'admin',nama:'Mami Azka'},{id:'zainal',nama:'Administrator'}];
+/** peran 'lihat' (Mami Azka): hanya melihat data + kirim WA; tanpa menu Master, catat, atau koreksi. Server juga menolak. */
 function bisaUbah(){return !(S.user&&S.user.peran==='lihat')}
 function peranLabel(u){return u&&u.peran==='lihat'?'Lihat data & kirim WA':'Akses penuh'}
 function usersNow(){try{var l=JSON.parse(store.get('kas_users')||'null');return l&&l.length?l:USERS_DEF}catch(e){return USERS_DEF}}
@@ -282,11 +282,12 @@ function siswaAktif(){return S.data.siswa.filter(function(s){return s.aktif!==fa
 function kelasList(){var m={};siswaAktif().forEach(function(s){if(s.kelas)m[s.kelas]=1});return Object.keys(m).sort(function(a,b){return a.localeCompare(b,'id',{numeric:true})})}
 function kelasOpts(sel,allLabel){return '<option value="">'+allLabel+'</option>'+kelasList().map(function(k){return '<option'+(k===sel?' selected':'')+'>'+esc(k)+'</option>'}).join('')}
 function siswaById(id){return S.data.siswa.filter(function(s){return s.id==id})[0]}
-function calc(ev){
-  var tx=S.data.transaksi.filter(function(t){return t.event_id==ev.id});
+/** asOf (yyyy-mm-dd, opsional): hitung status per tanggal itu, hanya transaksi s.d. tanggal itu (dipakai laporan PDF) */
+function calc(ev,asOf){
+  var tx=S.data.transaksi.filter(function(t){return t.event_id==ev.id&&(!asOf||String(t.tanggal)<=asOf)});
   var mIn=tx.filter(function(t){return t.jenis==='masuk'}),mOut=tx.filter(function(t){return t.jenis==='keluar'});
   var iuran=Number(ev.iuran)||0,bulanan=ev.kategori==='Bulanan'&&ev.id!=='UMUM',ms=bulanan?months(ev):[],nPer=bulanan?ms.length:1;
-  var cur=ym(today()),past=ms.filter(function(m){return m<cur}),curM=ms.indexOf(cur)>=0?cur:(bulanan&&ms.length&&cur<ms[0]?ms[0]:null);
+  var cur=ym(asOf||today()),past=ms.filter(function(m){return m<cur}),curM=ms.indexOf(cur)>=0?cur:(bulanan&&ms.length&&cur<ms[0]?ms[0]:null);
   var due=past.concat(curM&&past.indexOf(curM)<0?[curM]:[]);
   var paid={},paidM={},katOut={},katIn={};
   mIn.forEach(function(t){var n=Number(t.nominal);katIn[t.kategori]=(katIn[t.kategori]||0)+n;if(t.siswa_id&&t.kategori==='Iuran'){paid[t.siswa_id]=(paid[t.siswa_id]||0)+n;if(t.periode){paidM[t.siswa_id]=paidM[t.siswa_id]||{};paidM[t.siswa_id][t.periode]=(paidM[t.siswa_id][t.periode]||0)+n}}});
@@ -832,13 +833,72 @@ function lapAll(){
   return L.join('\n');
 }
 function laporan(){var id=S.lapEv||(S.ev?S.ev.id:'ALL');return id==='ALL'?lapAll():lapEvent(evById(id)||UMUM)}
+var BLN_PANJANG=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+/** "November 2026", "Desember 2026 (s.d. 1 Des)", atau "3 Nov 2026 – 20 Des 2026" */
+function perLabel(a,b){
+  var y=+a.slice(0,4),m=+a.slice(5,7),akhir=new Date(y,m,0).getDate();
+  if(a.slice(8)==='01'&&a.slice(0,7)===b.slice(0,7)){var nm=BLN_PANJANG[m-1]+' '+y;return +b.slice(8)===akhir?nm:nm+' (s.d. '+(+b.slice(8))+' '+BL[m-1]+')'}
+  return tgl(a)+' – '+tgl(b);
+}
+/** periode laporan PDF dari pilihan: bulan ini / bulan lalu / pilih bulan / pilih tanggal (tidak melewati hari ini) */
+function lapPeriode(){
+  var t=today(),d=new Date(),P=S.lp,a,b;
+  var akhirBln=function(k){var y=+k.slice(0,4),m=+k.slice(5,7);return k+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')};
+  if(P.per==='lalu'){var x=new Date(d.getFullYear(),d.getMonth()-1,1);a=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-01';b=akhirBln(a.slice(0,7))}
+  else if(P.per==='bulan'){var k=P.bln||ym(t);a=k+'-01';b=akhirBln(k)}
+  else if(P.per==='rentang'){a=P.dari||ym(t)+'-01';b=P.sampai||t}
+  else{a=ym(t)+'-01';b=t}
+  if(b>t)b=t;if(a>b)a=b;
+  return {dari:a,sampai:b};
+}
 function vLap(){
-  var id=S.lapEv||(S.ev?S.ev.id:'ALL'),t=laporan();
+  var id=S.lapEv||(S.ev?S.ev.id:'ALL'),t=laporan(),p=lapPeriode(),per=S.lp.per;
   var opt='<option value="ALL"'+(id==='ALL'?' selected':'')+'>Ringkasan semua event</option>'+events().map(function(e){return '<option value="'+e.id+'"'+(id==e.id?' selected':'')+'>'+esc(e.nama)+'</option>'}).join('')+'<option value="UMUM"'+(id==='UMUM'?' selected':'')+'>Kas di luar event</option>';
-  var h='<select class="pick" onchange="S.lapEv=this.value;render()">'+opt+'</select><div class="card">';
+  var h='<select class="pick" onchange="S.lapEv=this.value;render()">'+opt+'</select>';
+  /* laporan PDF */
+  h+='<div class="card"><div class="h2"><b>Laporan PDF</b><span class="t2">untuk dibagikan ke grup WA</span></div>'+
+     '<div class="lbl">Periode</div><div class="chips" style="flex-wrap:wrap;margin:6px 0 0">'+[['ini','Bulan ini'],['lalu','Bulan lalu'],['bulan','Pilih bulan'],['rentang','Pilih tanggal']].map(function(x){return '<button class="chip'+(per===x[0]?' on':'')+'" onclick="S.lp.per=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join('')+'</div>'+
+     (per==='bulan'?'<label>Bulan<input type="month" value="'+(S.lp.bln||ym(today()))+'" max="'+ym(today())+'" onchange="S.lp.bln=this.value;render()"></label>':'')+
+     (per==='rentang'?'<div class="row2"><label>Dari tanggal<input type="date" value="'+p.dari+'" max="'+today()+'" onchange="S.lp.dari=this.value;render()"></label><label>Sampai tanggal<input type="date" value="'+p.sampai+'" max="'+today()+'" onchange="S.lp.sampai=this.value;render()"></label></div>':'')+
+     '<div class="note">Periode: <b>'+perLabel(p.dari,p.sampai)+'</b><br><span class="t2">'+tgl(p.dari)+' s.d. '+tgl(p.sampai)+'</span></div>'+
+     (id!=='UMUM'?'<label class="chk"><input type="checkbox" '+(S.lp.belum?'checked':'')+' onchange="S.lp.belum=this.checked">Sertakan nama anak yang belum lunas</label>'+
+       '<label class="chk"><input type="checkbox" '+(S.lp.rekap?'checked':'')+' onchange="S.lp.rekap=this.checked">Lampiran rekap iuran per anak per bulan</label>':'')+
+     '<button class="btn wa" onclick="pdfBuat()">Buat PDF &amp; bagikan</button></div>';
+  /* laporan teks (lama) */
+  h+='<div class="card"><div class="h2"><b>Laporan teks</b><span class="t2">langsung ditempel di chat</span></div>';
   if(id!=='ALL')h+='<label class="chk"><input type="checkbox" '+(S.lapRinci?'checked':'')+' onchange="S.lapRinci=this.checked;render()">Rincian pengeluaran per item</label>'+(id!=='UMUM'?'<label class="chk"><input type="checkbox" '+(S.lapBelum?'checked':'')+' onchange="S.lapBelum=this.checked;render()">Sertakan daftar yang belum bayar</label>':'');
   h+='<pre class="rep">'+esc(t)+'</pre><div class="row2"><button class="btn" onclick="salin()">Salin teks</button><a class="btn wa" target="_blank" href="https://wa.me/?text='+encodeURIComponent(t)+'">Kirim ke WA</a></div></div>';
   return h;
+}
+/* ---------- laporan PDF: library dimuat saat pertama dipakai (tersimpan di HP untuk offline) ---------- */
+var pdfP=null;
+function muatScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=function(){res()};s.onerror=function(){rej(new Error('gagal memuat '+src))};document.head.appendChild(s)})}
+function pdfSiapkan(){
+  if(!pdfP)pdfP=['lib/jspdf.umd.min.js','lib/jspdf.plugin.autotable.min.js','pdf.js'].reduce(function(p,src){return p.then(function(){return muatScript(src)})},Promise.resolve()).catch(function(e){pdfP=null;throw e});
+  return pdfP;
+}
+function pdfBuat(){
+  var id=S.lapEv||(S.ev?S.ev.id:'ALL'),p=lapPeriode();
+  loading(true);
+  pdfSiapkan().then(function(){return PDFX.buat({ev:id,dari:p.dari,sampai:p.sampai,belum:id!=='UMUM'&&!!S.lp.belum,rekap:id!=='UMUM'&&!!S.lp.rekap})})
+  .then(function(r){
+    r.file=new File([r.blob],r.nama,{type:'application/pdf'});S.pdf=r;
+    var bisa=!!(navigator.canShare&&navigator.canShare({files:[r.file]}));
+    // tombol bagikan dipisah supaya ketukan baru (HP mewajibkan "share" dipicu langsung oleh ketukan)
+    sheet('PDF siap','<div class="tx"><div class="ic out" style="font-size:11px">PDF</div><div class="grow"><div class="t1">'+esc(r.nama)+'</div><div class="t2">'+r.halaman+' halaman · '+Math.max(1,Math.round(r.blob.size/1024))+' KB</div></div></div>'+
+      (bisa?'<button class="btn wa" onclick="pdfBagikan()">Bagikan ke WA</button><div class="t2" style="margin:8px 2px 0">Pilih <b>WhatsApp</b>, lalu pilih grup atau orangnya.</div>'
+        :'<div class="note">Browser ini belum bisa membagikan file langsung. Unduh PDF-nya, lalu di WA ketuk lampiran (📎) → <b>Dokumen</b> → pilih file ini.</div>')+
+      '<button class="btn" onclick="pdfUnduh()">Lihat / unduh PDF</button>');
+  }).catch(function(e){toast('Gagal membuat PDF: '+errMsg(e))}).finally(function(){loading(false)});
+}
+function pdfBagikan(){
+  var r=S.pdf;if(!r)return;
+  navigator.share({files:[r.file],title:r.judul,text:r.teks}).catch(function(e){if(e&&e.name==='AbortError')return;toast('Tidak bisa membagikan: '+errMsg(e)+'. Coba "Lihat / unduh PDF".')});
+}
+function pdfUnduh(){
+  var r=S.pdf;if(!r)return;
+  var u=URL.createObjectURL(r.blob),a=document.createElement('a');a.href=u;a.download=r.nama;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u)},60000);
 }
 function salin(){
   var t=laporan();

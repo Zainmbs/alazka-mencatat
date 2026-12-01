@@ -11,6 +11,7 @@ Tampilan di-host di GitHub Pages; data tetap di Google Sheets lewat API Google A
 | `index.html`, `style.css`, `app.js` | Tampilan dan logika aplikasi |
 | `config.js` | Alamat API Apps Script (`API_URL`). Kosong = mode contoh |
 | `mock.js` | Server tiruan untuk mode contoh / pengujian |
+| `pdf.js`, `lib/` | Pembuat laporan PDF (jsPDF + autotable, lisensi MIT di `lib/LICENSES.txt`) |
 | `sw.js` | Service worker: simpan aplikasi di HP supaya bisa dibuka offline. **Naikkan `VERSI` setiap ada perubahan tampilan** |
 | `manifest.webmanifest`, `img/` | Nama, ikon jerapah, warna aplikasi |
 | `apps-script/Code.gs` | Backend (API JSON). Ditempel ke file `Kode.gs` di Apps Script file Sheets Master |

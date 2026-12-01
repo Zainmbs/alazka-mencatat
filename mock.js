@@ -20,7 +20,7 @@ var Mock=(function(){
     return {siswa:s,event:e,transaksi:t,seq:n,settings:{nama:'TK Contoh · Kelas B',activeEvent:'Ev-0001',masterUrl:'',trxUrl:''},
       pins:{umma:'123456',zainal:'123456',admin:'123456'},tokens:{},salah:{},kunci:{},reqs:[]};
   }
-  var USERS=[{id:'umma',nama:'Umma Rei',sapaan:'Umma Rei Haifa Cantik ✿',peran:'penuh'},{id:'admin',nama:'Umma Azka',sapaan:'Umma Azka',peran:'lihat'},{id:'zainal',nama:'Administrator',sapaan:'Administrator',peran:'penuh'}];
+  var USERS=[{id:'umma',nama:'Umma Rei',sapaan:'Umma Rei Haifa Cantik ✿',peran:'penuh'},{id:'admin',nama:'Mami Azka',sapaan:'Mami Azka',peran:'lihat'},{id:'zainal',nama:'Administrator',sapaan:'Administrator',peran:'penuh'}];
   var AKSI_UBAH=['saveSiswa','saveSiswaBulk','saveEvent','saveTransaksi','deleteTransaksi','saveSetting'];
   function save(){try{localStorage.setItem('kas_mock6',JSON.stringify(db))}catch(e){}}
   function nextId(a,p,w){var m=0;a.forEach(function(x){var r=String(x.id).match(/(\d+)$/);if(r)m=Math.max(m,+r[1])});return p+String(m+1).padStart(w,'0')}

@@ -18,7 +18,7 @@ Kerjakan berurutan. Kira-kira 20 menit.
 6. Di bawah muncul **Log eksekusi**. Catat 3 baris PIN awal, misalnya:
    ```
    Umma Rei: 123456
-   Umma Azka: 654321
+   Mami Azka: 654321
    Administrator: 112233
    ```
    PIN ini hanya muncul sekali. Berikan ke masing-masing orang lewat pesan pribadi, jangan di grup.
@@ -55,7 +55,7 @@ Kerjakan berurutan. Kira-kira 20 menit.
 
 ---
 
-## C. Di HP (Umma Rei, Umma Azka, Administrator)
+## C. Di HP (Umma Rei, Mami Azka, Administrator)
 
 **Android (Chrome)**
 1. Buka **https://zainmbs.github.io/alazka-mencatat/** di aplikasi **Chrome**.
@@ -75,7 +75,7 @@ Kerjakan berurutan. Kira-kira 20 menit.
 | Nama di layar login | Bisa apa |
 |---|---|
 | Umma Rei | Semua fitur |
-| Umma Azka | Melihat data, laporan, riwayat koreksi, dan kirim WA tagihan. Tidak ada menu Master, tidak bisa catat/koreksi transaksi |
+| Mami Azka | Melihat data, laporan, riwayat koreksi, dan kirim WA tagihan. Tidak ada menu Master, tidak bisa catat/koreksi transaksi |
 | Administrator | Semua fitur |
 
 Menu **Akun** (lingkaran berisi inisial nama di kanan atas) ada untuk semua orang: ganti PIN, tema, keluar.
@@ -103,7 +103,7 @@ Setelah masuk, HP tetap dalam keadaan masuk selama 180 hari (tidak perlu ketik P
 
 | Masalah | Yang dilakukan (di editor Apps Script: pilih fungsi → **Jalankan**) |
 |---|---|
-| Lupa PIN | Jalankan `resetPinUmmaRei`, `resetPinUmmaAzka`, atau `resetPinAdministrator`. PIN baru muncul di Log eksekusi. |
+| Lupa PIN | Jalankan `resetPinUmmaRei`, `resetPinMamiAzka`, atau `resetPinAdministrator`. PIN baru muncul di Log eksekusi. |
 | "Terlalu banyak PIN salah" | Tunggu 15 menit, atau jalankan `bukaKunci`. |
 | HP hilang / dipinjam orang | Jalankan `keluarkanSemua` (semua HP harus masuk ulang), lalu ganti PIN. |
 | Ganti nama atau hak akses pengguna | Ubah `nama` / `peran` di daftar `USERS` di baris atas Code.gs (`id` jangan diubah) → Simpan → **Terapkan → Kelola deployment → pensil → Versi: Versi baru → Terapkan**. |
