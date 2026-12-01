@@ -65,7 +65,7 @@ Kolom dibaca **berdasarkan judul kolom** (`findTable_` mencari baris judul di 20
 - Repo GitHub: **Zainmbs/alazka-mencatat** (dulu kas-event-tk, diganti nama 2026-12-01; riwayat dibuat ulang jadi 1 commit dengan identitas lokal Zainmbs + email noreply, supaya email kantor tidak ikut publik). Folder lokal tetap `~/projects/kas-event-tk`; nama IndexedDB `kas-event-tk` sengaja tidak diubah.
 - Keputusan user: pengguna ketiga = **Admin**; hosting = **repo publik + GitHub Pages**; offline = **lihat data terakhir + catat/koreksi antre**.
 - Selesai di branch `pwa` dan lulus uji: frontend PWA di Chromium mode Mock 390×844 (login per pengguna, kunci 5x salah, simpan online, buka offline dari cache, antre 3 catatan termasuk iuran 2 bulan + koreksi, terkirim otomatis saat online tanpa dobel, gagal server, ganti PIN, keluar, token dicabut) dan logika PIN/sesi/anti-dobel Code.gs di Node dengan tiruan layanan Google.
-- **Belum diuji di Google sungguhan** (bagian yang menulis ke Sheets tidak berubah kecuali kolom Oleh). Belum di-merge/push, repo belum publik, Pages belum aktif. Langkah pasang: `PANDUAN-PASANG.md`.
+- **Per 2026-12-01 09.55: sudah live.** Repo publik, GitHub Pages aktif di `https://zainmbs.github.io/alazka-mencatat/`, `config.js` berisi URL /exec (diisi user lewat web GitHub). API menjawab `doGet` versi 2 dan aksi `users`. Code.gs yang terpasang di Apps Script kemungkinan versi sebelum `riwayatKoreksi` → user perlu tempel ulang + Versi baru. Belum ada laporan uji transaksi/koreksi di Sheets asli. Langkah pasang: `PANDUAN-PASANG.md`.
 - iOS: tidak ada splash khusus (iOS butuh gambar per ukuran layar); aplikasi memakai splash HTML (wajah jerapah di latar krem). Android memakai splash otomatis dari manifest.
 
 ## Cara kerja yang diharapkan user
