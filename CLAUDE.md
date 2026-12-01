@@ -9,7 +9,7 @@ Dokumen ini merangkum seluruh diskusi awal (dibuat di Claude chat, Nov–Des 202
 
 ## Arsitektur (versi PWA, dibuat 2026-12-01 di branch `pwa`)
 Versi lama (UI di Apps Script `Index.html`, cek `EMAIL_IZIN`, PIN bersama) ada di commit `7bfd8dc`.
-- **Frontend PWA** di root repo, di-host **GitHub Pages** (`https://zainmbs.github.io/kas-event-tk/`), tanpa library/build:
+- **Frontend PWA** di root repo, di-host **GitHub Pages** (`https://zainmbs.github.io/alazka-mencatat/`), tanpa library/build:
   - `index.html` (markup), `style.css` (tema), `app.js` (semua logika UI, ES5 gaya lama: fungsi global + `onclick` inline), `config.js` (`KAS_CONFIG.API_URL`), `mock.js` (server tiruan, dimuat dinamis), `sw.js`, `manifest.webmanifest`, `img/` (hero/head/banner dari base64 lama + ikon 192/512/maskable/apple/favicon dari `assets/jerapah-asli.png`).
   - `API_URL` kosong atau URL berisi `?mock` → **mode contoh** (`mock.js`, localStorage `kas_mock6`, PIN semua pengguna `123456`, meniru token/kunci/anti-dobel, dan menolak saat `navigator.onLine` false).
 - **Backend** `apps-script/Code.gs` (bound ke Sheets Master) = **API JSON**: `doPost(e)` menerima body text/plain berisi JSON `{action, token, data, reqId}` dan selalu membalas `{ok, result}` atau `{ok:false, error, code}` (code: `AUTH`, `PIN`, `LOCKED`). `doGet` = cek kesehatan. Deploy: *Jalankan sebagai: Saya* + *Akses: Siapa saja*.
@@ -60,6 +60,7 @@ Kolom dibaca **berdasarkan judul kolom** (`findTable_` mencari baris judul di 20
 - Warna kategori grafik sudah divalidasi (CVD-safe); hijau = pemasukan, merah = pengeluaran di semua tema.
 
 ## Status PWA (Opsi B) — per 2026-12-01
+- Repo GitHub: **Zainmbs/alazka-mencatat** (dulu kas-event-tk, diganti nama 2026-12-01; riwayat dibuat ulang jadi 1 commit dengan identitas lokal Zainmbs + email noreply, supaya email kantor tidak ikut publik). Folder lokal tetap `~/projects/kas-event-tk`; nama IndexedDB `kas-event-tk` sengaja tidak diubah.
 - Keputusan user: pengguna ketiga = **Admin**; hosting = **repo publik + GitHub Pages**; offline = **lihat data terakhir + catat/koreksi antre**.
 - Selesai di branch `pwa` dan lulus uji: frontend PWA di Chromium mode Mock 390×844 (login per pengguna, kunci 5x salah, simpan online, buka offline dari cache, antre 3 catatan termasuk iuran 2 bulan + koreksi, terkirim otomatis saat online tanpa dobel, gagal server, ganti PIN, keluar, token dicabut) dan logika PIN/sesi/anti-dobel Code.gs di Node dengan tiruan layanan Google.
 - **Belum diuji di Google sungguhan** (bagian yang menulis ke Sheets tidak berubah kecuali kolom Oleh). Belum di-merge/push, repo belum publik, Pages belum aktif. Langkah pasang: `PANDUAN-PASANG.md`.

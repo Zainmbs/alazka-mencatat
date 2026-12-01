@@ -39,7 +39,7 @@ Kerjakan berurutan. Kira-kira 20 menit.
 
 ## B. GitHub Pages
 
-1. Buka repo **kas-event-tk** di GitHub → buka file **config.js** → klik ikon **pensil** (Edit).
+1. Buka repo **alazka-mencatat** di GitHub → buka file **config.js** → klik ikon **pensil** (Edit).
 2. Isi alamat dari langkah A.7 di antara tanda kutip:
    ```js
    API_URL: 'https://script.google.com/macros/s/XXXXXXXX/exec'
@@ -51,14 +51,14 @@ Kerjakan berurutan. Kira-kira 20 menit.
 4. **Settings** → **Pages** (menu kiri) → bagian **Build and deployment**:
    Source **Deploy from a branch** → Branch **main** dan folder **/ (root)** → **Save**.
 5. Tunggu 1–2 menit, lalu muat ulang halaman Settings → Pages. Muncul alamat:
-   **https://zainmbs.github.io/kas-event-tk/**
+   **https://zainmbs.github.io/alazka-mencatat/**
 
 ---
 
 ## C. Di HP (Umma, Zainal, Admin)
 
 **Android (Chrome)**
-1. Buka **https://zainmbs.github.io/kas-event-tk/** di Chrome.
+1. Buka **https://zainmbs.github.io/alazka-mencatat/** di Chrome.
 2. Ketuk menu **⋮** → **Instal aplikasi** (atau **Tambahkan ke layar utama**) → **Instal**.
 3. Buka ikon jerapah **Kas TK** di layar utama.
 
