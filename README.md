@@ -1,0 +1,22 @@
+# Kas Event TK
+
+Aplikasi pencatatan kas bendahara event TK, dipakai di HP sebagai **PWA** (bisa dipasang di layar utama dan dibuka tanpa sinyal).
+Tampilan di-host di GitHub Pages; data tetap di Google Sheets lewat API Google Apps Script.
+
+**Cara pasang langkah demi langkah: [PANDUAN-PASANG.md](PANDUAN-PASANG.md)**
+
+## Isi folder
+| File | Isi |
+|---|---|
+| `index.html`, `style.css`, `app.js` | Tampilan dan logika aplikasi |
+| `config.js` | Alamat API Apps Script (`API_URL`). Kosong = mode contoh |
+| `mock.js` | Server tiruan untuk mode contoh / pengujian |
+| `sw.js` | Service worker: simpan aplikasi di HP supaya bisa dibuka offline. **Naikkan `VERSI` setiap ada perubahan tampilan** |
+| `manifest.webmanifest`, `img/` | Nama, ikon jerapah, warna aplikasi |
+| `apps-script/Code.gs` | Backend (API JSON). Ditempel ke file `Kode.gs` di Apps Script file Sheets Master |
+| `assets/jerapah-asli.png` | Ilustrasi asli (sumber ikon dan tema Savana) |
+| `CLAUDE.md` | Konteks lengkap proyek untuk Claude Code |
+
+## Mencoba tanpa Google (mode contoh)
+Jalankan server lokal di folder ini, misalnya `python3 -m http.server 8000`, lalu buka `http://localhost:8000/?mock`.
+Semua pengguna memakai PIN `123456`; data contoh hanya disimpan di browser itu.
