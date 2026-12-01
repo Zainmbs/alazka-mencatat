@@ -1,5 +1,5 @@
 /* Kas Event TK — aplikasi PWA. Data di Google Sheets lewat API Apps Script (apps-script/Code.gs). */
-var APP_VERSI='2.1';
+var APP_VERSI='2.2';
 var IMG_HEAD='img/head.jpg',IMG_BANNER='img/banner.jpg';
 
 /* ================= util ================= */
@@ -87,7 +87,7 @@ function backend(action,data,extra){
 function call(action,data){
   loading(true);var sent=Date.now();
   return backend(action,data).then(function(r){setData(r,sent);return r})
-    .catch(function(e){toast(e.net?'Perlu sinyal internet untuk ini. '+errMsg(e):errMsg(e));throw e})
+    .catch(function(e){toast(e.net?'Perlu sinyal internet untuk ini. '+errMsg(e):errMsg(e));if(e.code==='ROLE')refresh(true);throw e})
     .finally(function(){loading(false)});
 }
 /** pasang data dari server, tanpa menghilangkan transaksi yang masih antre / baru saja tersimpan */
@@ -99,6 +99,7 @@ function setData(r,sent){
   S.recent=S.recent.filter(function(x){return Date.now()-x.at<600000});
   if(sent)S.recent.forEach(function(x){if(x.at<sent)return;(x.tx||[]).forEach(function(t){if(!ids[t.id]){ids[t.id]=1;list.push(t)}});if(x.del)del.push(x.del)});
   r.transaksi=list.filter(function(t){return del.indexOf(t.id)<0}).concat(keep);
+  if(r.me){S.user=r.me;store.set('kas_user',JSON.stringify(r.me));delete r.me}
   S.data=r;S.dataAt=Date.now();pickEvent();render();saveCache();
 }
 /** muat ulang data di latar belakang (tanpa mengunci layar) */
@@ -204,12 +205,15 @@ function loginLogo(){if(temaNow()==='savana')return '<div class="banner"><img sr
 var TEMAS=[['savana','Savana',['#bfe0f2','#f2b03d','#b8cf6e']],['peach','Peach',['#ffd3dd','#e8577b','#ffe4d3']],['lavender','Lavender',['#e1d8ff','#7c5cf0','#fbd8ea']],['mint','Mint',['#c9f1e3','#13a58c','#fff0c4']]];
 function temaNow(){var t=store.get('kas_tema');return ['savana','peach','lavender','mint'].indexOf(t)>=0?t:'savana'}
 function applyTema(t){document.documentElement.setAttribute('data-tema',t);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=cssv('--bg')}
-function setTema(t){store.set('kas_tema',t);applyTema(t);render();var lt=$('#loginTema');if(lt)lt.innerHTML=temaPicker();var lg=$('#loginLogo');if(lg)lg.innerHTML=loginLogo()}
+function setTema(t){store.set('kas_tema',t);applyTema(t);render();if($('#sheet .temas'))$('#sheet .temas').innerHTML=temaPicker();var lt=$('#loginTema');if(lt)lt.innerHTML=temaPicker();var lg=$('#loginLogo');if(lg)lg.innerHTML=loginLogo()}
 function temaPicker(){var n=temaNow();return TEMAS.map(function(x){return '<button type="button" class="tema'+(x[0]===n?' on':'')+'" onclick="setTema(\''+x[0]+'\')"><span>'+x[2].map(function(c){return '<i style="background:'+c+'"></i>'}).join('')+'</span>'+x[1]+'</button>'}).join('')}
 applyTema(temaNow());
 
 /* ================= login: pilih nama + PIN pribadi ================= */
-var USERS_DEF=[{id:'umma',nama:'Umma'},{id:'zainal',nama:'Zainal'},{id:'admin',nama:'Admin'}];
+var USERS_DEF=[{id:'umma',nama:'Umma Rei'},{id:'admin',nama:'Umma Azka'},{id:'zainal',nama:'Administrator'}];
+/** peran 'lihat' (Umma Azka): hanya melihat data + kirim WA; tanpa menu Master, catat, atau koreksi. Server juga menolak. */
+function bisaUbah(){return !(S.user&&S.user.peran==='lihat')}
+function peranLabel(u){return u&&u.peran==='lihat'?'Lihat data & kirim WA':'Akses penuh'}
 function usersNow(){try{var l=JSON.parse(store.get('kas_users')||'null');return l&&l.length?l:USERS_DEF}catch(e){return USERS_DEF}}
 function renderUsers(){
   var sel=S.pickUser||'';
@@ -245,7 +249,7 @@ function logout(){
   var n=Q.list.length;
   if(n&&!confirm(n+' catatan belum terkirim ke Google Sheets.\nCatatan itu tetap tersimpan di HP ini dan dikirim setelah masuk lagi.\n\nTetap keluar?'))return;
   if(S.token)rpc({action:'logout',token:S.token}).catch(function(){});
-  S.token='';S.user=null;store.del('kas_tok');store.del('kas_user');
+  S.token='';S.user=null;S.tab='home';S.ev=null;store.del('kas_tok');store.del('kas_user');
   S.rk=null;if(!n){kv.del('data');kv.del('riwayat');S.data={siswa:[],event:[],transaksi:[],settings:{}};S.dataAt=0}
   $('#pin').value='';showLogin();
 }
@@ -318,6 +322,7 @@ function sortTx(a){return a.slice().sort(function(x,y){return (String(y.tanggal)
 
 /* ================= render ================= */
 function go(t){
+  if(t==='master'&&!bisaUbah())t='home';
   S.tab=t;
   if(t==='iuran'&&(!S.ev||S.ev.id==='UMUM'))S.ev=upcoming()||null;
   if(t==='ev'&&!S.ev)S.ev=upcoming()||UMUM;
@@ -326,7 +331,9 @@ function go(t){
 function render(){
   if($('#app').hidden)return;
   document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===S.tab)});
-  $('#fab').hidden=!(S.tab==='home'||S.tab==='ev');
+  if(S.tab==='master'&&!bisaUbah())S.tab='home';
+  $('#fab').hidden=!bisaUbah()||!(S.tab==='home'||S.tab==='ev');
+  var nm=document.querySelector('nav button[data-t="master"]');if(nm)nm.hidden=!bisaUbah();
   $('#hdr').innerHTML=header();
   var v={home:vHome,ev:vEv,iuran:vIuran,lap:vLap,master:vMaster}[S.tab];
   $('#main').innerHTML=v();
@@ -341,7 +348,7 @@ function netPill(){
   return '';
 }
 function header(){
-  var top='<div class="htop"><div class="app">'+esc(S.data.settings.nama||'Kas Event TK')+'</div>'+netPill()+'</div>';
+  var top='<div class="htop"><div class="app">'+esc(S.data.settings.nama||'Kas Event TK')+'</div><div class="hr">'+netPill()+'<button class="me" onclick="akunSheet()" aria-label="Akun">'+esc(initials(S.user?S.user.nama:'?'))+'</button></div></div>';
   if(S.tab==='home')return top+'<div class="hello" style="margin-top:6px">'+salam()+', '+esc(S.user?S.user.sapaan||S.user.nama:'')+'</div><div class="evchip" style="margin-top:0">Ringkasan kas</div><div class="evdate">'+S.data.event.length+' event · per '+tgl(today())+'</div>';
   if(S.tab==='master')return top+'<div class="evchip">Master data</div><div class="evdate">Event, wali murid, dan pengaturan</div>';
   if(S.tab==='lap')return top+'<div class="evchip">Laporan</div><div class="evdate">Siap dikirim ke grup WA</div>';
@@ -350,7 +357,7 @@ function header(){
   return top+'<button class="evchip" onclick="sheetEvent()">'+esc(e.nama)+' <small>&#9662; ganti</small></button><div class="evdate">'+sub+'</div>';
 }
 function salam(){var j=new Date().getHours();return j<11?'Selamat pagi':j<15?'Selamat siang':j<18?'Selamat sore':'Selamat malam'}
-function noEvent(){return '<div class="card empty">'+(maskot(70,false)?'<div style="margin-bottom:6px">'+maskot(70,false)+'</div>':'')+'<div style="font-size:16px;font-weight:600;color:var(--tx);margin-bottom:6px">Belum ada event</div>Buat dulu di Master Event, misalnya pentas seni, outing, atau market day.<button class="btn pri" onclick="formEvent()">Buat event</button></div>'}
+function noEvent(){return '<div class="card empty">'+(maskot(70,false)?'<div style="margin-bottom:6px">'+maskot(70,false)+'</div>':'')+'<div style="font-size:16px;font-weight:600;color:var(--tx);margin-bottom:6px">Belum ada event</div>'+(bisaUbah()?'Buat dulu di Master Event, misalnya pentas seni, outing, atau market day.<button class="btn pri" onclick="formEvent()">Buat event</button>':'Event dibuat oleh bendahara di menu Master.')+'</div>'}
 function tagHtml(e){var s=status(e);return s==='selesai'?'<span class="tag done">Selesai</span>':s==='datang'?'<span class="tag">Akan datang</span>':'<span class="tag run">Berjalan</span>'}
 
 /* ---------- Ringkasan ---------- */
@@ -493,7 +500,7 @@ function vEv(){
   if(ks.length){var mx=c.katOut[ks[0]];h+='<div class="card"><div class="h2"><b>Pengeluaran per kategori</b></div>'+ks.map(function(k){return '<div class="kat"><div class="nm">'+esc(k)+'</div><div class="bar"><i style="width:'+Math.round(c.katOut[k]/mx*100)+'%"></i></div><div class="v">'+rp(c.katOut[k])+'</div></div>'}).join('')+'</div>'}
   var f=[['semua','Semua'],['masuk','Pemasukan'],['keluar','Pengeluaran']];
   var list=sortTx(c.tx.filter(function(t){return S.txf==='semua'||t.jenis===S.txf}));
-  h+='<div class="sec" style="display:flex;justify-content:space-between;align-items:center">Transaksi<span><button class="link" onclick="riwayatKoreksi()">Riwayat</button> · <button class="link" onclick="koreksiPick()">✎ Koreksi</button></span></div><div class="chips">'+f.map(function(x){return '<button class="chip'+(S.txf===x[0]?' on':'')+'" onclick="S.txf=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join('')+'</div>';
+  h+='<div class="sec" style="display:flex;justify-content:space-between;align-items:center">Transaksi<span><button class="link" onclick="riwayatKoreksi()">Riwayat koreksi</button>'+(bisaUbah()?' · <button class="link" onclick="koreksiPick()">✎ Koreksi</button>':'')+'</span></div><div class="chips">'+f.map(function(x){return '<button class="chip'+(S.txf===x[0]?' on':'')+'" onclick="S.txf=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join('')+'</div>';
   h+='<div class="card" style="padding:4px 16px">'+(list.length?list.map(txRow).join(''):'<div class="empty">'+(maskot(56,false)?'<div>'+maskot(56,false)+'</div>':'')+'Belum ada transaksi. Ketuk tombol + untuk mencatat.</div>')+'</div>';
   return h;
 }
@@ -512,7 +519,7 @@ function txDetail(id){
     '<div class="kv"><span>Tanggal</span><b>'+tgl(t.tanggal)+'</b></div>'+(t.keterangan?'<div class="kv"><span>Keterangan</span><b>'+esc(t.keterangan)+'</b></div>':'')+
     (t.oleh?'<div class="kv"><span>Dicatat oleh</span><b>'+esc(t.oleh)+'</b></div>':'')+
     (t.nota_url?'<a class="btn" target="_blank" href="'+esc(t.nota_url)+'">Lihat foto nota</a>':'')+
-    '<button class="btn danger" onclick="koreksiForm(\''+id+'\')">Koreksi transaksi</button>');
+    (bisaUbah()?'<button class="btn danger" onclick="koreksiForm(\''+id+'\')">Koreksi transaksi</button>':''));
 }
 /** transaksi yang belum sampai di Google Sheets (antre / gagal) */
 function txAntre(t){
@@ -527,6 +534,7 @@ function txAntre(t){
       '<button class="btn danger" onclick="dropTx(\''+t._req+'\')">Batalkan transaksi'+(n>1?' ('+n+' bulan)':'')+'</button>'));
 }
 function koreksiForm(id){
+  if(!bisaUbah())return;
   var t=S.data.transaksi.filter(function(x){return x.id==id})[0];if(!t)return;
   if(t._req){txAntre(t);return}
   var s=t.siswa_id?siswaById(t.siswa_id):null,inn=t.jenis==='masuk',e=evById(t.event_id);
@@ -550,6 +558,7 @@ function doKoreksi(id,ulang){
   if(ulang)formTx({event_id:t.event_id,jenis:t.jenis,kategori:t.kategori,siswa_id:t.siswa_id,nominal:t.nominal,tanggal:t.tanggal,keterangan:t.keterangan,title:'Input ulang (pengganti '+t.id+')'});
 }
 function koreksiPick(){
+  if(!bisaUbah())return;
   sheet('Pilih transaksi yang dikoreksi','<input class="search" id="kp_q" placeholder="Cari nama murid, kelas, keterangan, Trx id" oninput="koreksiList()" style="background:var(--card2)">'+
     '<button class="link" style="margin:0 0 8px" onclick="riwayatKoreksi()">Lihat riwayat koreksi →</button><div id="kp_l"></div>');
   koreksiList();
@@ -614,6 +623,7 @@ function rkList(){
 
 /* ---------- form transaksi ---------- */
 function formTx(p){
+  if(!bisaUbah())return;
   p=p||{};
   var evId=p.event_id||(S.ev?S.ev.id:(upcoming()||UMUM).id);
   sheet('Catat transaksi',
@@ -705,7 +715,7 @@ function submitTx(){
 function vIuran(){
   if(!S.ev)return noEvent();
   var c=calc(S.ev),h='';
-  if(c.iuran<=0)return '<div class="card empty">Event ini tidak memakai iuran per anak.<br>Atur nominal iuran di Master Event.<button class="btn" onclick="formEvent(\''+S.ev.id+'\')">Ubah event</button></div>';
+  if(c.iuran<=0)return '<div class="card empty">Event ini tidak memakai iuran per anak.<br>'+(bisaUbah()?'Atur nominal iuran di Master Event.<button class="btn" onclick="formEvent(\''+S.ev.id+'\')">Ubah event</button>':'')+'</div>';
   h+='<div class="card">'+(c.bulanan?'<div class="t2" style="margin-bottom:8px">Iuran bulanan '+rp(c.iuran)+' × '+c.nPer+' bulan · status s.d. '+bln(c.due[c.due.length-1])+'</div>':'')+'<div class="grid2" style="margin-top:0"><div><div class="lbl">Terkumpul</div><div style="font-weight:700;font-size:17px;color:var(--green)">'+rp(c.terkumpul)+'</div></div><div><div class="lbl">Belum masuk</div><div style="font-weight:700;font-size:17px;color:var(--red)">'+rp(c.kurang)+'</div></div></div></div>';
   var f=[['semua','Semua',c.rows.length],['belum',stName(c,'belum'),c.belum],['sebagian',stName(c,'sebagian'),c.sebagian],['lunas',stName(c,'lunas'),c.lunas]];
   h+='<div class="chips">'+f.map(function(x){return '<button class="chip'+(S.filter===x[0]?' on':'')+'" onclick="S.filter=\''+x[0]+'\';render()">'+x[1]+' ('+x[2]+')</button>'}).join('')+'</div>';
@@ -721,7 +731,7 @@ function renderList(){
   var rows=c.rows.filter(function(r){return (S.filter==='semua'||r.st===S.filter)&&(!S.kelas||r.s.kelas===S.kelas)&&(!q||(r.s.nama_anak+' '+r.s.nama_wali+' '+r.s.id).toLowerCase().indexOf(q)>=0)});
   el.innerHTML=rows.length?rows.map(function(r){
     return '<div class="tx" onclick="siswaAct(\''+r.s.id+'\')"><div class="av">'+esc(initials(r.s.nama_anak))+'</div><div class="grow"><div class="t1">'+esc(r.s.nama_anak)+'</div><div class="t2">'+esc(r.s.id)+(r.s.kelas?' · '+esc(r.s.kelas):'')+(r.s.nama_wali?' · '+esc(r.s.nama_wali):'')+'</div></div><div class="r"><span class="badge b-'+stCls(c,r.st)+'">'+stLabel(c,r)+'</span><div class="t2" style="margin-top:3px">'+(c.bulanan?r.nOk+'/'+c.nPer+' bulan':(r.p?rp(r.p):'—'))+'</div></div></div>';
-  }).join(''):'<div class="empty">'+(c.rows.length?'Tidak ada yang cocok.':'Master wali murid masih kosong.<button class="btn" onclick="go(\'master\')">Isi master wali murid</button>')+'</div>';
+  }).join(''):'<div class="empty">'+(c.rows.length?'Tidak ada yang cocok.':'Master wali murid masih kosong.'+(bisaUbah()?'<button class="btn" onclick="go(\'master\')">Isi master wali murid</button>':''))+'</div>';
 }
 function waOpts(c){return c.bulanan?[['both','Belum bayar + Nunggak'],['nunggak','Nunggak saja'],['belum','Belum bayar saja'],['semua','Semua murid']]:[['both','Belum lunas'],['nunggak','Bayar sebagian'],['belum','Belum bayar'],['semua','Semua murid']]}
 function waSheet(){
@@ -780,7 +790,7 @@ function siswaAct(id){
     h+='<div class="blns" style="margin:10px 0 4px">'+r.mrows.map(function(x){return '<span class="bm '+(x.ok?'paid':x.paid?'part':r.tung.indexOf(x.m)>=0?'late':r.blm.indexOf(x.m)>=0?'part':'')+'">'+blnS(x.m)+(x.ok?' ✓':'')+'</span>'}).join('')+'</div><div class="t2">Hijau = lunas · merah = nunggak · kuning = bulan ini / sebagian · abu = bulan berikutnya</div>';
   }else h+='<div class="kv"><span>Sisa</span><b style="color:'+(r.sisa?'var(--red)':'var(--green)')+'">'+(r.sisa?rp(r.sisa):'Lunas')+'</b></div>';
   if(hist.length)h+='<div class="lbl" style="margin-top:12px">Riwayat bayar</div>'+hist.map(function(t){return '<div class="kv"><span>'+tgl(t.tanggal)+(t.periode?' · '+bln(t.periode):'')+'</span><b>'+rp(t.nominal)+'</b></div>'}).join('');
-  if(r.sisa>0)h+='<button class="btn pri" onclick="closeSheet();formTx({event_id:\''+S.ev.id+'\',jenis:\'masuk\',kategori:\'Iuran\',siswa_id:\''+id+'\'})">Catat pembayaran</button>';
+  if(r.sisa>0&&bisaUbah())h+='<button class="btn pri" onclick="closeSheet();formTx({event_id:\''+S.ev.id+'\',jenis:\'masuk\',kategori:\'Iuran\',siswa_id:\''+id+'\'})">Catat pembayaran</button>';
   if(no&&kurang>0){
     var msg='Assalamu\'alaikum Bapak/Ibu '+(r.s.nama_wali||'')+',\nmengingatkan iuran *'+S.ev.nama+'* untuk ananda '+r.s.nama_anak+(c.bulanan?' bulan '+r.unpaid.map(bln).join(', ')+' (total '+rp(kurang)+')':' sebesar '+rp(c.iuran)+(r.p?' (sudah dibayar '+rp(r.p)+', sisa '+rp(r.sisa)+')':''))+'.\nTerima kasih.';
     h+='<a class="btn wa" target="_blank" href="https://wa.me/'+no+'?text='+encodeURIComponent(msg)+'">Kirim pengingat WA</a>';
@@ -851,13 +861,19 @@ function vMaster(){
      (S.data.settings.trxUrl?'<a class="btn" target="_blank" href="'+esc(S.data.settings.trxUrl)+'">Buka file Transaksi (Sheets)</a>':'')+
      '<button class="btn" onclick="riwayatKoreksi()">Riwayat koreksi</button>'+
      '<button class="btn" onclick="call(\'load\').then(function(){toast(\'Data diperbarui\')})">Muat ulang data</button></div>';
-  h+='<div class="card"><div class="h2"><b>Akun &amp; aplikasi</b></div>'+
-     '<div class="kv"><span>Masuk sebagai</span><b>'+esc(S.user?S.user.nama:'-')+'</b></div>'+
-     '<div class="kv"><span>Data terakhir diambil</span><b>'+jam(S.dataAt)+'</b></div>'+
-     '<div class="kv"><span>Versi aplikasi</span><b>'+APP_VERSI+(MOCK?' · mode contoh':'')+'</b></div>'+
-     installBtn()+
-     '<button class="btn" onclick="formPin()">Ganti PIN saya</button><button class="btn danger" onclick="logout()">Keluar</button></div>';
   return h;
+}
+/* ---------- akun (tombol bulat di kanan atas, untuk semua pengguna) ---------- */
+function akunSheet(){
+  sheet('Akun',
+    '<div class="kv"><span>Masuk sebagai</span><b>'+esc(S.user?S.user.nama:'-')+'</b></div>'+
+    '<div class="kv"><span>Hak akses</span><b>'+peranLabel(S.user)+'</b></div>'+
+    '<div class="kv"><span>Data terakhir diambil</span><b>'+jam(S.dataAt)+'</b></div>'+
+    '<div class="kv"><span>Versi aplikasi</span><b>'+APP_VERSI+(MOCK?' · mode contoh':'')+'</b></div>'+
+    '<div class="lbl" style="margin-top:12px">Tema tampilan (berlaku di HP ini)</div><div class="temas">'+temaPicker()+'</div>'+
+    installBtn()+
+    '<button class="btn" onclick="closeSheet();refresh()">Muat ulang data</button>'+
+    '<button class="btn" onclick="formPin()">Ganti PIN saya</button><button class="btn danger" onclick="logout()">Keluar</button>');
 }
 /* ---------- pasang ke layar utama ---------- */
 var INSTALL=null;
@@ -868,7 +884,7 @@ function installBtn(){
   if(isStandalone())return '';
   if(INSTALL)return '<button class="btn pri" onclick="pasangApp()">Pasang aplikasi di layar utama</button>';
   if(/iphone|ipad|ipod/i.test(navigator.userAgent))return '<div class="note">Pasang di iPhone: buka di <b>Safari</b> → ketuk tombol <b>Bagikan</b> (kotak panah ke atas) → <b>Tambah ke Layar Utama</b>.</div>';
-  return '<div class="note">Pasang di HP Android: buka di <b>Chrome</b> → menu <b>⋮</b> → <b>Tambahkan ke layar utama</b> / <b>Instal aplikasi</b>.</div>';
+  return '<div class="note">Pasang di HP Android: buka di <b>Chrome</b> → menu <b>⋮</b> → <b>Tambahkan ke layar utama</b> → pilih <b>Instal</b> (bukan <i>Buat pintasan</i>).</div>';
 }
 function pasangApp(){if(!INSTALL)return;INSTALL.prompt();INSTALL.userChoice.then(function(){INSTALL=null;render()},function(){INSTALL=null})}
 function renderWali(){

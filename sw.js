@@ -3,7 +3,7 @@
  * PENTING: setiap kali index.html / app.js / style.css / mock.js / gambar diubah,
  * naikkan VERSI di bawah ini supaya HP mengunduh versi baru.
  */
-const VERSI = 'kas-v2';
+const VERSI = 'kas-v3';
 const FONT = 'kas-font';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'mock.js', 'config.js', 'manifest.webmanifest',

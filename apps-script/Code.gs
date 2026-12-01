@@ -19,21 +19,26 @@
  *
  * Fungsi yang dijalankan dari editor (pilih nama fungsi di atas, lalu klik Jalankan):
  *   setup            → pertama kali; membuat file Transaksi + PIN awal tiap pengguna (lihat Log eksekusi)
- *   resetPinUmma / resetPinZainal / resetPinAdmin → PIN baru acak untuk pengguna itu (lihat Log eksekusi)
+ *   resetPinUmmaRei / resetPinUmmaAzka / resetPinAdministrator → PIN baru acak untuk pengguna itu (lihat Log eksekusi)
  *   bukaKunci        → membuka kunci akibat PIN salah berkali-kali
  *   keluarkanSemua   → semua HP harus masuk ulang
  */
 
-/* ==== PENGGUNA APLIKASI (maks. 3). id huruf kecil tanpa spasi; nama tampil di layar login & kolom "Oleh" ==== */
+/* ==== PENGGUNA APLIKASI (maks. 3) ====
+ * id    : kode tetap (JANGAN diubah: PIN & sesi disimpan per id). nama/sapaan boleh diganti.
+ * nama  : tampil di layar login & kolom "Oleh"
+ * peran : 'penuh' = semua fitur · 'lihat' = hanya melihat data + kirim WA tagihan (tanpa menu Master, tanpa catat/koreksi)
+ */
 const USERS = [
-  { id: 'umma',   nama: 'Umma',   sapaan: 'Umma Rei Haifa Cantik ✿' },
-  { id: 'zainal', nama: 'Zainal', sapaan: 'Zainal' },
-  { id: 'admin',  nama: 'Admin',  sapaan: 'Admin' }
+  { id: 'umma',   nama: 'Umma Rei',      sapaan: 'Umma Rei Haifa Cantik ✿', peran: 'penuh' },
+  { id: 'admin',  nama: 'Umma Azka',     sapaan: 'Umma Azka',               peran: 'lihat' },
+  { id: 'zainal', nama: 'Administrator', sapaan: 'Administrator',           peran: 'penuh' }
 ];
+const AKSI_UBAH = ['saveSiswa', 'saveSiswaBulk', 'saveEvent', 'saveTransaksi', 'deleteTransaksi', 'saveSetting'];
 const SESI_HARI = 180;      // token login berlaku 180 hari
 const MAKS_SALAH = 5;       // 5x PIN salah ...
 const KUNCI_MENIT = 15;     // ... dikunci 15 menit
-const API_VERSI = 2;
+const API_VERSI = 3;
 
 const SH_EVENT = 'Master Event';
 const SH_WALI = 'Wali Murid';
@@ -83,6 +88,7 @@ function handle_(req) {
   const actions = { load: function () {}, saveSiswa: saveSiswa_, saveSiswaBulk: saveSiswaBulk_, saveEvent: saveEvent_,
     saveTransaksi: saveTransaksi_, deleteTransaksi: deleteTransaksi_, saveSetting: saveSetting_ };
   if (!actions[action]) throw new Error('Aksi tidak dikenal');
+  if (USER_.peran === 'lihat' && AKSI_UBAH.indexOf(action) >= 0) throw err_('Akun ' + USER_.nama + ' hanya bisa melihat data', 'ROLE');
   const isTx = action === 'saveTransaksi' || action === 'deleteTransaksi';
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -95,14 +101,14 @@ function handle_(req) {
     const r = actions[action](data);
     if (isTx && reqId) reqCatat_(reqId);
     if (isTx) return { partial: true, tx: r || [] };   // respon ringan, tanpa baca ulang semua data
-    return load_();
+    return Object.assign(load_(), { me: userOut_(USER_) });   // nama/peran terbaru ikut terkirim
   } finally { lock.releaseLock(); }
 }
 
 /* ---------- PIN & sesi ---------- */
 
 function userById_(id) { return USERS.filter(function (u) { return u.id === String(id || ''); })[0] || null; }
-function userOut_(u) { return { id: u.id, nama: u.nama, sapaan: u.sapaan || u.nama }; }
+function userOut_(u) { return { id: u.id, nama: u.nama, sapaan: u.sapaan || u.nama, peran: u.peran === 'lihat' ? 'lihat' : 'penuh' }; }
 function sha_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8)
     .map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
@@ -215,9 +221,9 @@ function resetPin_(uid) {
   CacheService.getScriptCache().removeAll(['kunci_' + u.id, 'salah_' + u.id]);
   Logger.log('PIN baru untuk ' + u.nama + ': ' + pin + '  (minta ' + u.nama + ' menggantinya di menu Master → Pengaturan)');
 }
-function resetPinUmma() { resetPin_('umma'); }
-function resetPinZainal() { resetPin_('zainal'); }
-function resetPinAdmin() { resetPin_('admin'); }
+function resetPinUmmaRei() { resetPin_('umma'); }
+function resetPinUmmaAzka() { resetPin_('admin'); }
+function resetPinAdministrator() { resetPin_('zainal'); }
 function bukaKunci() {
   const keys = [];
   USERS.forEach(function (u) { keys.push('kunci_' + u.id, 'salah_' + u.id); });
@@ -266,7 +272,7 @@ function setup() {
   sync_(true);
   Logger.log('Setup selesai.');
   if (pinBaru.length) Logger.log('PIN AWAL (catat, lalu minta tiap orang menggantinya di menu Master → Pengaturan):\n  ' + pinBaru.join('\n  '));
-  else Logger.log('PIN semua pengguna sudah ada (tidak diubah). Lupa PIN? Jalankan resetPinUmma / resetPinZainal / resetPinAdmin.');
+  else Logger.log('PIN semua pengguna sudah ada (tidak diubah). Lupa PIN? Jalankan resetPinUmmaRei / resetPinUmmaAzka / resetPinAdministrator.');
   Logger.log('File transaksi: ' + trx_().getUrl());
 }
 

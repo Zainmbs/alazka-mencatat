@@ -4,7 +4,7 @@ Dokumen ini merangkum seluruh diskusi awal (dibuat di Claude chat, Nov–Des 202
 
 ## Tentang pengguna & aplikasi
 - Pemilik: Muhammad Zainal Arifin (IT SPV, Oracle functional — bukan developer front-end). **Selalu jawab dalam Bahasa Indonesia**, langkah setup sesederhana mungkin, jelaskan klik-demi-klik.
-- Pengguna utama: istrinya ("Umma Rei Haifa Cantik"), bendahara **event-event TK** di sekolah anaknya (bukan bendahara sekolah). Total ±60 murid, bisa bertambah. Maksimal 3 orang yang boleh akses: **Umma, Zainal, Admin** (id `umma`, `zainal`, `admin`; daftar `USERS` di atas Code.gs).
+- Pengguna utama: istrinya ("Umma Rei Haifa Cantik"), bendahara **event-event TK** di sekolah anaknya (bukan bendahara sekolah). Total ±60 murid, bisa bertambah. Maksimal 3 orang yang boleh akses (daftar `USERS` di atas Code.gs, `id` tidak boleh diubah karena PIN/sesi disimpan per id): **Umma Rei** (id `umma`, peran `penuh`), **Umma Azka** (id `admin`, peran `lihat`), **Administrator** (id `zainal`, yaitu Bang Modjaer, peran `penuh`). Nama diganti 2026-12-01; sebelumnya Umma/Zainal/Admin.
 - Aplikasi dipakai di **HP**. UI berbahasa Indonesia, teks singkat, ramah.
 
 ## Arsitektur (versi PWA, dibuat 2026-12-01 di branch `pwa`)
@@ -18,10 +18,11 @@ Versi lama (UI di Apps Script `Index.html`, cek `EMAIL_IZIN`, PIN bersama) ada d
   - **Kunci**: CacheService `salah_<id>` / `kunci_<id>`; tiap 5x salah → kunci 15 menit (per pengguna).
   - **Sesi**: token acak 64 hex, disimpan sebagai `TOK_<sha256(token)[:40]>` = `{u, exp}` (180 hari). Ganti PIN mencabut token lain milik pengguna itu. Token kedaluwarsa dibersihkan saat login.
   - **Anti-dobel antrean offline**: `REQ_LOG` (250 reqId terakhir); reqId sama → `{partial:true, dup:true}` tanpa menulis.
-  - Fungsi editor: `setup`, `resetPinUmma/Zainal/Admin`, `bukaKunci`, `keluarkanSemua`.
+  - Fungsi editor: `setup`, `resetPinUmmaRei/UmmaAzka/Administrator`, `bukaKunci`, `keluarkanSemua`.
+  - **Peran**: `lihat` ditolak server (code `ROLE`) untuk `AKSI_UBAH` (saveSiswa, saveSiswaBulk, saveEvent, saveTransaksi, deleteTransaksi, saveSetting); boleh load, riwayatKoreksi, gantiPin, logout. Respons load menyertakan `me` (nama/sapaan/peran terbaru) yang dipakai aplikasi menggantikan `kas_user`. Di aplikasi `bisaUbah()` menyembunyikan menu Master, tombol +, Koreksi, Catat pembayaran. Menu **Akun** (tombol inisial kanan atas) untuk semua: hak akses, tema, pasang aplikasi, muat ulang, ganti PIN, keluar.
   - Kolom **Oleh** (nama pengguna) ditambahkan di akhir tabel transaksi (kolom L di sheet event, kolom T di Ringkasan bagian luar event; judul ditambah otomatis via `hdrOleh_`). Log Koreksi kolom "Oleh" kini berisi nama pengguna, bukan email.
 - **Offline**: `sw.js` cache app shell (cache-first, `config.js` network-first, font Google stale-while-revalidate). Data terakhir disimpan di IndexedDB (`kas-event-tk`/`kv`, kunci `data`), antrean di kunci `queue`. `saveTransaksi` & `deleteTransaksi` (koreksi) selalu lewat antrean (`enqueue` → `flush` satu per satu, berhenti saat tidak ada sinyal, coba lagi saat `online`/buka aplikasi/tiap 20 dtk). Baris sementara punya `_req` (tampil "Belum terkirim"), gagal ditolak server → `_fail` (Coba lagi / Batalkan). Aksi lain wajib online (`call()`).
-- **Setiap perubahan frontend wajib menaikkan `VERSI` di `sw.js`** (sekarang `kas-v2`), kalau tidak HP tetap memakai cache lama. Muncul banner "Versi baru tersedia → Muat ulang".
+- **Setiap perubahan frontend wajib menaikkan `VERSI` di `sw.js`** (sekarang `kas-v3`), kalau tidak HP tetap memakai cache lama. Muncul banner "Versi baru tersedia → Muat ulang".
 - **Jangan pernah menulis PIN/email/nomor WA asli ke repo** (repo akan publik untuk GitHub Pages).
 - Update backend = tempel ulang Code.gs → Terapkan → Kelola deployment → pensil → **Versi baru** (link /exec tetap). Panduan klik-demi-klik untuk user: `PANDUAN-PASANG.md`.
 
@@ -70,5 +71,6 @@ Kolom dibaca **berdasarkan judul kolom** (`findTable_` mencari baris judul di 20
 
 ## Cara kerja yang diharapkan user
 - Jelaskan singkat apa yang berubah + langkah pasang yang jelas (user menempel kode sendiri / upload ke GitHub).
-- Uji di browser mode Mock sebelum menyerahkan (pratinjau ukuran HP 390×844): `python3 -m http.server` di root repo lalu buka `http://localhost:PORT/?mock`. Di mesin user ada Playwright di `~/tools/webshot/node_modules/playwright` (Chromium siap pakai) untuk uji otomatis/screenshot.
+- Uji di browser mode Mock sebelum menyerahkan (pratinjau ukuran HP 390×844): `python3 -m http.server` di root repo lalu buka `http://localhost:PORT/?mock`.
+  - **WAJIB selalu pakai `?mock`** di setiap uji/skrip otomatis. `config.js` sekarang berisi URL /exec ASLI; tanpa `?mock` aplikasi tersambung ke server produksi. Insiden 2026-12-01: uji tanpa `?mock` mencoba PIN salah ke server asli → Umma Rei & Umma Azka terkunci 15 menit (tidak ada data berubah). Jangan memanggil API asli kecuali `doGet`/`users` (baca saja) dan atas izin user. Di mesin user ada Playwright di `~/tools/webshot/node_modules/playwright` (Chromium siap pakai) untuk uji otomatis/screenshot.
 - Jangan menaruh data pribadi (PIN, email, nomor WA) di repo publik. Sarankan repo **private** bila memungkinkan (GitHub Pages dari repo private butuh akun berbayar — kalau gratis, repo publik hanya berisi kode tanpa data; data tetap di Google Sheets).

@@ -17,9 +17,9 @@ Kerjakan berurutan. Kira-kira 20 menit.
 5. Di bagian atas, pilih fungsi **setup** → klik **Jalankan**. Bila diminta izin: **Tinjau izin** → pilih akun → **Lanjutan** → **Buka … (tidak aman)** → **Izinkan**.
 6. Di bawah muncul **Log eksekusi**. Catat 3 baris PIN awal, misalnya:
    ```
-   Umma: 123456
-   Zainal: 654321
-   Admin: 112233
+   Umma Rei: 123456
+   Umma Azka: 654321
+   Administrator: 112233
    ```
    PIN ini hanya muncul sekali. Berikan ke masing-masing orang lewat pesan pribadi, jangan di grup.
 7. Klik **Terapkan** (kanan atas) → **Deployment baru**.
@@ -55,21 +55,35 @@ Kerjakan berurutan. Kira-kira 20 menit.
 
 ---
 
-## C. Di HP (Umma, Zainal, Admin)
+## C. Di HP (Umma Rei, Umma Azka, Administrator)
 
 **Android (Chrome)**
-1. Buka **https://zainmbs.github.io/alazka-mencatat/** di Chrome.
-2. Ketuk menu **⋮** → **Instal aplikasi** (atau **Tambahkan ke layar utama**) → **Instal**.
-3. Buka ikon jerapah **Kas TK** di layar utama.
+1. Buka **https://zainmbs.github.io/alazka-mencatat/** di aplikasi **Chrome**.
+   Kalau link diketuk dari WhatsApp, link terbuka di "browser WhatsApp". Ketuk **⋮** → **Buka di Chrome** dulu.
+2. Ketuk menu **⋮** → **Tambahkan ke layar utama** → pilih **Instal** (JANGAN *Buat pintasan*) → **Instal**.
+   Di sebagian HP, menunya langsung bernama **Instal aplikasi**.
+3. Buka ikon jerapah **Kas TK** di layar utama. Kalau benar terinstal, **tidak ada kolom alamat (URL)** di atas, tampil penuh seperti aplikasi biasa.
+
+> **Masih terlihat URL?** Berarti yang terpasang hanya *pintasan*. Tekan lama ikonnya → **Hapus**, lalu ulangi langkah 1–2 dan pastikan memilih **Instal**.
+> Ikon hasil instal biasanya juga muncul di **daftar semua aplikasi** (laci aplikasi), bukan hanya di layar utama.
 
 **iPhone (Safari)**
 1. Buka alamat yang sama di **Safari** (harus Safari).
 2. Ketuk tombol **Bagikan** (kotak dengan panah ke atas) → **Tambah ke Layar Utama** → **Tambah**.
 
+**Hak akses**
+| Nama di layar login | Bisa apa |
+|---|---|
+| Umma Rei | Semua fitur |
+| Umma Azka | Melihat data, laporan, riwayat koreksi, dan kirim WA tagihan. Tidak ada menu Master, tidak bisa catat/koreksi transaksi |
+| Administrator | Semua fitur |
+
+Menu **Akun** (lingkaran berisi inisial nama di kanan atas) ada untuk semua orang: ganti PIN, tema, keluar.
+
 **Masuk pertama kali**
 1. Ketuk nama sendiri → ketik PIN awal → **Masuk**.
 2. Muncul "Ganti PIN awal" → isi PIN lama (PIN awal), PIN baru 6–8 angka, ulangi → **Simpan PIN baru**.
-   Bisa juga nanti dari menu **Master → Akun & aplikasi → Ganti PIN saya**.
+   Bisa juga nanti dari menu **Akun** (lingkaran inisial di kanan atas) → **Ganti PIN saya**.
 
 Setelah masuk, HP tetap dalam keadaan masuk selama 180 hari (tidak perlu ketik PIN setiap kali).
 
@@ -89,11 +103,12 @@ Setelah masuk, HP tetap dalam keadaan masuk selama 180 hari (tidak perlu ketik P
 
 | Masalah | Yang dilakukan (di editor Apps Script: pilih fungsi → **Jalankan**) |
 |---|---|
-| Lupa PIN | Jalankan `resetPinUmma`, `resetPinZainal`, atau `resetPinAdmin`. PIN baru muncul di Log eksekusi. |
+| Lupa PIN | Jalankan `resetPinUmmaRei`, `resetPinUmmaAzka`, atau `resetPinAdministrator`. PIN baru muncul di Log eksekusi. |
 | "Terlalu banyak PIN salah" | Tunggu 15 menit, atau jalankan `bukaKunci`. |
 | HP hilang / dipinjam orang | Jalankan `keluarkanSemua` (semua HP harus masuk ulang), lalu ganti PIN. |
-| Ganti nama pengguna ketiga | Ubah daftar `USERS` di baris atas Code.gs → Simpan → **Terapkan → Kelola deployment → pensil → Versi: Versi baru → Terapkan**. |
+| Ganti nama atau hak akses pengguna | Ubah `nama` / `peran` di daftar `USERS` di baris atas Code.gs (`id` jangan diubah) → Simpan → **Terapkan → Kelola deployment → pensil → Versi: Versi baru → Terapkan**. |
 | Muncul "Versi baru tersedia" | Ketuk **Muat ulang**. |
+| Terlihat kolom alamat (URL) di atas | Yang terpasang baru pintasan. Lihat bagian C: hapus ikon, pasang ulang dengan **Instal**. |
 | "Tidak bisa terhubung ke server" padahal ada sinyal | Cek URL di `config.js` sama dengan URL /exec di langkah A.7, dan deployment-nya "Siapa saja". |
 
 ## Memperbarui aplikasi di kemudian hari

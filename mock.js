@@ -20,7 +20,8 @@ var Mock=(function(){
     return {siswa:s,event:e,transaksi:t,seq:n,settings:{nama:'TK Contoh · Kelas B',activeEvent:'Ev-0001',masterUrl:'',trxUrl:''},
       pins:{umma:'123456',zainal:'123456',admin:'123456'},tokens:{},salah:{},kunci:{},reqs:[]};
   }
-  var USERS=[{id:'umma',nama:'Umma',sapaan:'Umma Rei Haifa Cantik ✿'},{id:'zainal',nama:'Zainal',sapaan:'Zainal'},{id:'admin',nama:'Admin',sapaan:'Admin'}];
+  var USERS=[{id:'umma',nama:'Umma Rei',sapaan:'Umma Rei Haifa Cantik ✿',peran:'penuh'},{id:'admin',nama:'Umma Azka',sapaan:'Umma Azka',peran:'lihat'},{id:'zainal',nama:'Administrator',sapaan:'Administrator',peran:'penuh'}];
+  var AKSI_UBAH=['saveSiswa','saveSiswaBulk','saveEvent','saveTransaksi','deleteTransaksi','saveSetting'];
   function save(){try{localStorage.setItem('kas_mock6',JSON.stringify(db))}catch(e){}}
   function nextId(a,p,w){var m=0;a.forEach(function(x){var r=String(x.id).match(/(\d+)$/);if(r)m=Math.max(m,+r[1])});return p+String(m+1).padStart(w,'0')}
   function tid(){db.seq++;return 'TRX-'+String(db.seq).padStart(5,'0')}
@@ -49,6 +50,7 @@ var Mock=(function(){
     }
     db.log=db.log||[];
     if(action==='riwayatKoreksi')return JSON.parse(JSON.stringify(db.log.slice().reverse()));
+    if(me.peran==='lihat'&&AKSI_UBAH.indexOf(action)>=0)throw err('Akun '+me.nama+' hanya bisa melihat data','ROLE');
     var isTx=action==='saveTransaksi'||action==='deleteTransaksi';
     if(isTx&&b.reqId&&db.reqs.indexOf(b.reqId)>=0)return {partial:true,dup:true,tx:[]};
     var out=[];
@@ -72,6 +74,6 @@ var Mock=(function(){
     if(isTx&&b.reqId){db.reqs.push(b.reqId);db.reqs=db.reqs.slice(-250)}
     save();
     if(isTx)return {partial:true,tx:JSON.parse(JSON.stringify(out))};
-    return snap();
+    var o=snap();o.me=me;return o;
   }};
 })();

@@ -236,3 +236,6 @@ header{padding-top:calc(18px + env(safe-area-inset-top))}
 #login input::placeholder{letter-spacing:3px;font-size:18px;color:var(--tx3)}
 #sync{z-index:15}
 .t3{font-size:11px;color:var(--tx3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htop .hr{display:flex;align-items:center;gap:8px}
+.htop .me{width:34px;height:34px;border-radius:50%;border:0;background:var(--accbg);color:var(--accT);font-weight:800;font-size:12px;flex:none}
+#login .user{font-size:14px;line-height:1.2;text-align:center}
