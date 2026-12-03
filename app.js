@@ -1,12 +1,13 @@
 /* Kas Event TK — aplikasi PWA. Data di Google Sheets lewat API Apps Script (apps-script/Code.gs). */
-var APP_VERSI='2.6';
+var APP_VERSI='2.7';
 var INTRO_VERSI='2.5'; /* naikkan hanya kalau isi animasi "Apa yang baru" (intro.js) diganti */
 var T0=Date.now();
-/** tutup layar pembuka: tampil minimal ±1 detik supaya animasinya terlihat, lalu memudar */
+/** halaman tujuan sudah tampil: layar pembuka (splash.js) menyelesaikan animasinya lalu terbang ke logo */
 function hideSplash(){
-  var sp=$('#splash');if(!sp||sp.hidden||sp._tutup)return;sp._tutup=1;
-  setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.hidden=true},380)},Math.max(0,1100-(Date.now()-T0)));
+  if(window.SPLASH)return SPLASH.siap();
+  var sp=$('#splash');if(sp)sp.hidden=true;
 }
+function setelahSplash(f){if(window.SPLASH)SPLASH.selesai(f);else f()}
 var IMG_HEAD='img/jerapah.png';
 
 /* ================= util ================= */
@@ -256,7 +257,7 @@ var introP=null;
 function introCek(){
   if(store.get('kas_intro')===INTRO_VERSI)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){store.set('kas_intro',INTRO_VERSI);return}
-  setTimeout(function(){introPutar(true)},Math.max(400,1550-(Date.now()-T0)));
+  setelahSplash(function(){setTimeout(function(){introPutar(true)},700)});
 }
 function introPutar(auto){
   if(!introP)introP=muatScript('intro.js').catch(function(e){introP=null;throw e});

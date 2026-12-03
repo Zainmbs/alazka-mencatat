@@ -229,23 +229,34 @@ select.pick{width:100%;border:0;border-radius:16px;padding:12px 14px;background:
 [data-tema="savana"] .hero .hm{right:14px;top:50%;bottom:auto;transform:translateY(-50%)}
 [data-tema="savana"] .hero .hm img{width:112px!important;height:112px!important}
 header{padding-top:calc(18px + env(safe-area-inset-top))}
-/* layar pembuka beranimasi (muncul saat ikon aplikasi diketuk) */
-#splash{position:fixed;inset:0;background:var(--bg,#fbf5e6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:60;color:var(--tx,#4a3320);font-family:Nunito,sans-serif;transition:opacity .35s ease,transform .35s ease}
-#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
-.sp-stage{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
-.sp-halo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,var(--accbg,#fdedc6) 55%,transparent 72%);animation:spHalo 1.8s ease-in-out .5s infinite}
-.sp-head{position:relative;width:132px;height:132px;border-radius:50%;filter:drop-shadow(0 8px 16px rgba(160,120,60,.28));animation:spPop .7s cubic-bezier(.2,1.5,.45,1) both,spNod 2.4s ease-in-out .8s infinite;transform-origin:50% 90%}
-.sp-head img{width:100%;height:100%;object-fit:cover;display:block}
-.sp-title{font-weight:900;font-size:21px;letter-spacing:.2px;animation:spUp .5s ease .35s both}
-.sp-dots{display:flex;gap:7px;animation:spUp .4s ease .55s both}
-.sp-dots i{width:9px;height:9px;border-radius:50%;background:var(--acc,#f2b03d);animation:spDot 1s ease-in-out infinite}
-.sp-dots i:nth-child(2){animation-delay:.15s}.sp-dots i:nth-child(3){animation-delay:.3s}
-@keyframes spPop{0%{transform:translateY(70px) scale(.4);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
-@keyframes spNod{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}50%{transform:rotate(0) translateY(-3px)}75%{transform:rotate(5deg)}}
-@keyframes spHalo{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.08);opacity:1}}
-@keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes spDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-7px);opacity:1}}
-@media (prefers-reduced-motion:reduce){.sp-head,.sp-halo,.sp-dots i,.sp-title,.sp-dots{animation:none!important}#splash{transition:none}}
+/* layar pembuka beranimasi (splash.js): wajah jerapah → lencana → terbang ke logo halaman tujuan */
+#splash{position:fixed;inset:0;background:var(--bg,#fbf5e6);z-index:60;overflow:hidden;color:var(--tx,#4a3320);font-family:Nunito,sans-serif;transition:opacity .35s ease}
+#splash.anim{background:#f7c64f;cursor:pointer}
+#splash.out{opacity:0;pointer-events:none}
+.spg-mv{position:absolute;inset:0}
+.spg-z{position:absolute;left:calc(50% - 100px);top:calc(50% - 110px);width:200px;height:250px;transform-origin:100px 110px}
+.spg-s{position:absolute;inset:0;transform-origin:100px 192px}
+.spg-j{position:absolute;left:0;top:0;overflow:visible;transform-origin:100px 134px}
+.spg-l{position:absolute;left:-20px;top:14px;transform-origin:120px 120px;opacity:0;transform:scale(0);filter:drop-shadow(0 10px 16px rgba(74,51,32,.18))}
+.spg-img{position:absolute;left:-20px;top:14px;width:240px;height:240px;opacity:0;filter:drop-shadow(0 10px 16px rgba(74,51,32,.18))}
+.spg-m,.spg-mu,.spg-ek,.spg-ek2{transform-box:fill-box;transform-origin:center}
+.spg-ek{transform-origin:right bottom}.spg-ek2{transform-origin:left bottom}
+.spg-k{position:absolute;opacity:0;transform:scale(0);background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.spg-k:nth-of-type(2n){background:#f2b03d}
+.spg-hint{position:absolute;left:0;right:0;top:calc(50% + 180px);text-align:center;font-weight:900;font-size:22px;opacity:0}
+#splash:not(.anim) .spg-mv{display:none}
+/* halaman tujuan muncul bertahap saat jerapah terbang ke logonya */
+.sp-target{visibility:hidden;animation:none!important}
+.sp-in #login .banner,.sp-in #login .mlogo{animation:spFade .45s ease both}
+.sp-in #login .box>*:not(#loginLogo){animation:spIn .5s cubic-bezier(.22,1,.36,1) both}
+.sp-in #login .box>:nth-child(2){animation-delay:.12s}.sp-in #login .box>:nth-child(3){animation-delay:.18s}
+.sp-in #login .box>:nth-child(4){animation-delay:.24s}.sp-in #login .box>:nth-child(5){animation-delay:.3s}
+.sp-in #login .box>:nth-child(n+6){animation-delay:.36s}
+.sp-in #app header,.sp-in #app main{animation:spFade .5s ease .1s both}
+.sp-in #app nav{animation:spFade .5s ease .25s both}
+@keyframes spIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes spFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash{transition:none}.sp-in *{animation:none!important}}
 .users{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
 .user{border:2px solid transparent;background:var(--card);border-radius:18px;padding:12px 6px;font-weight:800;color:var(--tx2);display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 2px 0 rgba(160,120,60,.08)}
 .user .av{width:38px;height:38px;font-size:14px}
