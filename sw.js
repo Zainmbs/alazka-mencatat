@@ -3,13 +3,13 @@
  * PENTING: setiap kali index.html / app.js / style.css / mock.js / gambar diubah,
  * naikkan VERSI di bawah ini supaya HP mengunduh versi baru.
  */
-const VERSI = 'kas-v5';
+const VERSI = 'kas-v6';
 const FONT = 'kas-font';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'mock.js', 'config.js', 'manifest.webmanifest',
-  'img/hero.jpg', 'img/head.jpg', 'img/banner.jpg',
-  'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png', 'img/favicon-32.png',
-  'pdf.js', 'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'
+  'img/hero.jpg', 'img/jerapah.png', 'img/jerapah-pdf.jpg', 'img/banner.jpg',
+  'img/icon-v2-192.png', 'img/icon-v2-512.png', 'img/maskable-v2-512.png', 'img/apple-touch-icon-v2.png', 'img/favicon-v2-32.png',
+  'pdf.js', 'intro.js', 'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'
 ];
 
 self.addEventListener('install', function (e) {

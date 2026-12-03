@@ -1,12 +1,12 @@
 /* Kas Event TK — aplikasi PWA. Data di Google Sheets lewat API Apps Script (apps-script/Code.gs). */
-var APP_VERSI='2.4';
+var APP_VERSI='2.5';
 var T0=Date.now();
 /** tutup layar pembuka: tampil minimal ±1 detik supaya animasinya terlihat, lalu memudar */
 function hideSplash(){
   var sp=$('#splash');if(!sp||sp.hidden||sp._tutup)return;sp._tutup=1;
   setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.hidden=true},380)},Math.max(0,1100-(Date.now()-T0)));
 }
-var IMG_HEAD='img/head.jpg',IMG_BANNER='img/banner.jpg';
+var IMG_HEAD='img/jerapah.png',IMG_BANNER='img/banner.jpg';
 
 /* ================= util ================= */
 var UMUM={id:'UMUM',nama:'Kas di luar event',mulai:'',selesai:'',budget:0,iuran:0,kategori:'Sekali Bayar'};
@@ -249,7 +249,18 @@ function doLogin(){
   }).catch(function(e){$('#pinErr').textContent=e.net?'Tidak ada sinyal. Masuk perlu internet (sesudahnya aplikasi bisa dibuka tanpa sinyal).':errMsg(e);$('#pin').select()})
   .finally(function(){loading(false)});
 }
-function showApp(){hideSplash();$('#login').hidden=true;$('#app').hidden=false;render();syncBadge()}
+function showApp(){hideSplash();$('#login').hidden=true;$('#app').hidden=false;render();syncBadge();introCek()}
+/* animasi "Apa yang baru": sekali tiap versi baru, bisa diputar ulang dari menu Akun */
+var introP=null;
+function introCek(){
+  if(store.get('kas_intro')===APP_VERSI)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){store.set('kas_intro',APP_VERSI);return}
+  setTimeout(function(){introPutar(true)},Math.max(400,1550-(Date.now()-T0)));
+}
+function introPutar(auto){
+  if(!introP)introP=muatScript('intro.js').catch(function(e){introP=null;throw e});
+  introP.then(function(){if(auto&&($('#app').hidden||store.get('kas_intro')===APP_VERSI))return;store.set('kas_intro',APP_VERSI);INTRO.putar(APP_VERSI)}).catch(function(){if(!auto)toast('Animasi gagal dimuat, coba lagi saat online')});
+}
 function sesiHabis(msg){S.token='';store.del('kas_tok');showLogin(msg||'Sesi berakhir, silakan masuk lagi')}
 function logout(){
   var n=Q.list.length;
@@ -335,12 +346,27 @@ function go(t){
   if(t==='ev'&&!S.ev)S.ev=upcoming()||UMUM;
   render();window.scrollTo(0,0);
 }
+/* bar bawah: lekukan + gelembung mengikuti tab aktif */
+var NX=null,NXA=0;
+function notchD(x){var w=50,d=37;return 'M'+(x-w)+',-2H'+(x-w)+'C'+(x-w*.5)+',-2 '+(x-30)+','+d+' '+x+','+d+'C'+(x+30)+','+d+' '+(x+w*.5)+',-2 '+(x+w)+',-2Z'}
+function navSet(x){var p=$('#nnotch'),i=document.querySelector('nav .ind');if(p)p.setAttribute('d',notchD(x));if(i)i.style.transform='translate('+x+'px,0)'}
+function navNotch(){
+  var b=document.querySelector('nav button.on'),ind=document.querySelector('nav .ind');if(!ind)return;
+  if(!b||!b.offsetWidth){ind.classList.remove('on');$('#nnotch').setAttribute('d','');NX=null;return}
+  var x1=b.offsetLeft+b.offsetWidth/2;ind.classList.add('on');
+  var diam=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(NX===null||diam||Math.abs(NX-x1)<1){NX=x1;navSet(x1);return}
+  var x0=NX,t0=performance.now(),id=++NXA;
+  (function step(now){if(id!==NXA)return;var k=Math.min(1,(now-t0)/380),e=1-Math.pow(1-k,3);NX=x0+(x1-x0)*e;navSet(NX);if(k<1)requestAnimationFrame(step)})(t0);
+}
+window.addEventListener('resize',function(){NX=null;if(!$('#app').hidden)navNotch()});
 function render(){
   if($('#app').hidden)return;
   document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===S.tab)});
   if(S.tab==='master'&&!bisaUbah())S.tab='home';
   $('#fab').hidden=!bisaUbah()||!(S.tab==='home'||S.tab==='ev');
   var nm=document.querySelector('nav button[data-t="master"]');if(nm)nm.hidden=!bisaUbah();
+  navNotch();
   $('#hdr').innerHTML=header();
   var v={home:vHome,ev:vEv,iuran:vIuran,lap:vLap,master:vMaster}[S.tab];
   $('#main').innerHTML=v();
@@ -938,6 +964,7 @@ function akunSheet(){
     '<div class="kv"><span>Versi aplikasi</span><b>'+APP_VERSI+(MOCK?' · mode contoh':'')+'</b></div>'+
     '<div class="lbl" style="margin-top:12px">Tema tampilan (berlaku di HP ini)</div><div class="temas">'+temaPicker()+'</div>'+
     installBtn()+
+    '<button class="btn" onclick="closeSheet();introPutar()">✨ Lihat yang baru di versi '+APP_VERSI+'</button>'+
     '<button class="btn" onclick="closeSheet();refresh()">Muat ulang data</button>'+
     '<button class="btn" onclick="formPin()">Ganti PIN saya</button><button class="btn danger" onclick="logout()">Keluar</button>');
 }

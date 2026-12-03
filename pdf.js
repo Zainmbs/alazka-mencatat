@@ -30,7 +30,7 @@ var PDFX = (function () {
   }
 
   function buat(o) {
-    return gambar('img/head.jpg').then(function (img) {
+    return gambar('img/jerapah-pdf.jpg').then(function (img) {
       var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
       var at = window.autoTable;
       var satu = o.ev !== 'ALL', evs = satu ? [evById(o.ev) || UMUM] : events().concat([UMUM]);
@@ -71,7 +71,7 @@ var PDFX = (function () {
       doc.setFillColor.apply(doc, C.cream); doc.rect(0, 0, W, 38, 'F');
       doc.setDrawColor.apply(doc, C.acc); doc.setLineWidth(1.4); doc.line(0, 38, W, 38);
       var tx0 = M;
-      if (img) { doc.addImage(img, 'JPEG', M, 7, 24, 24); doc.setDrawColor.apply(doc, C.line); doc.setLineWidth(0.6); doc.roundedRect(M, 7, 24, 24, 4, 4, 'S'); tx0 = M + 29; }
+      if (img) { doc.addImage(img, 'JPEG', M, 7, 24, 24); tx0 = M + 29; }
       font('bold', 18); doc.text('LAPORAN KAS', tx0, 15);
       font('normal', 10, C.tx2); doc.text(bersih(S.data.settings.nama || 'Kas Event TK'), tx0, 21.5);
       font('bold', 12); doc.text(doc.splitTextToSize(bersih(judul), 92)[0], tx0, 28.5);

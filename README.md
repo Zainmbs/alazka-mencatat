@@ -15,7 +15,9 @@ Tampilan di-host di GitHub Pages; data tetap di Google Sheets lewat API Google A
 | `sw.js` | Service worker: simpan aplikasi di HP supaya bisa dibuka offline. **Naikkan `VERSI` setiap ada perubahan tampilan** |
 | `manifest.webmanifest`, `img/` | Nama, ikon jerapah, warna aplikasi |
 | `apps-script/Code.gs` | Backend (API JSON). Ditempel ke file `Kode.gs` di Apps Script file Sheets Master |
-| `assets/jerapah-asli.png` | Ilustrasi asli (sumber ikon dan tema Savana) |
+| `intro.js` | Animasi "Apa yang baru" ±25 detik (sekali tiap versi baru, bisa diputar ulang dari menu Akun) |
+| `assets/jerapah-bulat.webp` | Gambar jerapah bulat, sumber semua ikon (`img/*-v2*`, `img/jerapah.png`, logo PDF `img/jerapah-pdf.jpg`) |
+| `assets/jerapah-asli.png` | Ilustrasi cat air asli (sumber gambar tema Savana: `img/hero.jpg`, `img/banner.jpg`) |
 | `CLAUDE.md` | Konteks lengkap proyek untuk Claude Code |
 
 ## Mencoba tanpa Google (mode contoh)
