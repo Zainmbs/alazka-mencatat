@@ -1,12 +1,13 @@
 /* Kas Event TK — aplikasi PWA. Data di Google Sheets lewat API Apps Script (apps-script/Code.gs). */
-var APP_VERSI='2.5';
+var APP_VERSI='2.6';
+var INTRO_VERSI='2.5'; /* naikkan hanya kalau isi animasi "Apa yang baru" (intro.js) diganti */
 var T0=Date.now();
 /** tutup layar pembuka: tampil minimal ±1 detik supaya animasinya terlihat, lalu memudar */
 function hideSplash(){
   var sp=$('#splash');if(!sp||sp.hidden||sp._tutup)return;sp._tutup=1;
   setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.hidden=true},380)},Math.max(0,1100-(Date.now()-T0)));
 }
-var IMG_HEAD='img/jerapah.png',IMG_BANNER='img/banner.jpg';
+var IMG_HEAD='img/jerapah.png';
 
 /* ================= util ================= */
 var UMUM={id:'UMUM',nama:'Kas di luar event',mulai:'',selesai:'',budget:0,iuran:0,kategori:'Sekali Bayar'};
@@ -204,8 +205,8 @@ function tmpTx(d,req){
 var INK='#4a3540',PINK='#ffa8bb';
 function maskotNow(){return 'jerapah'}
 function imgJerapah(sz){return '<img src="'+IMG_HEAD+'" width="'+sz+'" height="'+sz+'" alt="" style="border-radius:50%;display:block;margin:0 auto;object-fit:cover">'}
-function maskot(sz,paws){return paws?(temaNow()==='savana'?'':imgJerapah(sz)):imgJerapah(sz)}
-function loginLogo(){if(temaNow()==='savana')return '<div class="banner"><img src="'+IMG_BANNER+'" alt="Ilustrasi jerapah di padang savana"></div>';var m=maskot(84,false);return m?'<div class="mlogo">'+m+'</div>':'<div class="logo">Rp</div>'}
+function maskot(sz){return imgJerapah(sz)}
+function loginLogo(){if(temaNow()==='savana')return '<div class="banner"><i class="bs b1"></i><i class="bs b2"></i><i class="bs b3"></i><i class="bs b4"></i><img src="'+IMG_HEAD+'" alt="Jerapah Kas TK"></div>';var m=maskot(84,false);return m?'<div class="mlogo">'+m+'</div>':'<div class="logo">Rp</div>'}
 
 /* ================= tema ================= */
 var TEMAS=[['savana','Savana',['#bfe0f2','#f2b03d','#b8cf6e']],['peach','Peach',['#ffd3dd','#e8577b','#ffe4d3']],['lavender','Lavender',['#e1d8ff','#7c5cf0','#fbd8ea']],['mint','Mint',['#c9f1e3','#13a58c','#fff0c4']]];
@@ -253,13 +254,13 @@ function showApp(){hideSplash();$('#login').hidden=true;$('#app').hidden=false;r
 /* animasi "Apa yang baru": sekali tiap versi baru, bisa diputar ulang dari menu Akun */
 var introP=null;
 function introCek(){
-  if(store.get('kas_intro')===APP_VERSI)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){store.set('kas_intro',APP_VERSI);return}
+  if(store.get('kas_intro')===INTRO_VERSI)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){store.set('kas_intro',INTRO_VERSI);return}
   setTimeout(function(){introPutar(true)},Math.max(400,1550-(Date.now()-T0)));
 }
 function introPutar(auto){
   if(!introP)introP=muatScript('intro.js').catch(function(e){introP=null;throw e});
-  introP.then(function(){if(auto&&($('#app').hidden||store.get('kas_intro')===APP_VERSI))return;store.set('kas_intro',APP_VERSI);INTRO.putar(APP_VERSI)}).catch(function(){if(!auto)toast('Animasi gagal dimuat, coba lagi saat online')});
+  introP.then(function(){if(auto&&($('#app').hidden||store.get('kas_intro')===INTRO_VERSI))return;store.set('kas_intro',INTRO_VERSI);INTRO.putar(INTRO_VERSI)}).catch(function(){if(!auto)toast('Animasi gagal dimuat, coba lagi saat online')});
 }
 function sesiHabis(msg){S.token='';store.del('kas_tok');showLogin(msg||'Sesi berakhir, silakan masuk lagi')}
 function logout(){
@@ -964,7 +965,7 @@ function akunSheet(){
     '<div class="kv"><span>Versi aplikasi</span><b>'+APP_VERSI+(MOCK?' · mode contoh':'')+'</b></div>'+
     '<div class="lbl" style="margin-top:12px">Tema tampilan (berlaku di HP ini)</div><div class="temas">'+temaPicker()+'</div>'+
     installBtn()+
-    '<button class="btn" onclick="closeSheet();introPutar()">✨ Lihat yang baru di versi '+APP_VERSI+'</button>'+
+    '<button class="btn" onclick="closeSheet();introPutar()">✨ Lihat yang baru di versi '+INTRO_VERSI+'</button>'+
     '<button class="btn" onclick="closeSheet();refresh()">Muat ulang data</button>'+
     '<button class="btn" onclick="formPin()">Ganti PIN saya</button><button class="btn danger" onclick="logout()">Keluar</button>');
 }

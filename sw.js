@@ -3,11 +3,11 @@
  * PENTING: setiap kali index.html / app.js / style.css / mock.js / gambar diubah,
  * naikkan VERSI di bawah ini supaya HP mengunduh versi baru.
  */
-const VERSI = 'kas-v6';
+const VERSI = 'kas-v7';
 const FONT = 'kas-font';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'mock.js', 'config.js', 'manifest.webmanifest',
-  'img/hero.jpg', 'img/jerapah.png', 'img/jerapah-pdf.jpg', 'img/banner.jpg',
+  'img/jerapah.png', 'img/jerapah-pdf.jpg',
   'img/icon-v2-192.png', 'img/icon-v2-512.png', 'img/maskable-v2-512.png', 'img/apple-touch-icon-v2.png', 'img/favicon-v2-32.png',
   'pdf.js', 'intro.js', 'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js'
 ];

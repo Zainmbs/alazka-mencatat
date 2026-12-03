@@ -17,7 +17,7 @@ Tampilan di-host di GitHub Pages; data tetap di Google Sheets lewat API Google A
 | `apps-script/Code.gs` | Backend (API JSON). Ditempel ke file `Kode.gs` di Apps Script file Sheets Master |
 | `intro.js` | Animasi "Apa yang baru" ±25 detik (sekali tiap versi baru, bisa diputar ulang dari menu Akun) |
 | `assets/jerapah-bulat.webp` | Gambar jerapah bulat, sumber semua ikon (`img/*-v2*`, `img/jerapah.png`, logo PDF `img/jerapah-pdf.jpg`) |
-| `assets/jerapah-asli.png` | Ilustrasi cat air asli (sumber gambar tema Savana: `img/hero.jpg`, `img/banner.jpg`) |
+| `assets/jerapah-asli.png` | Ilustrasi cat air lama (sudah tidak dipakai sejak v2.6, disimpan sebagai arsip) |
 | `CLAUDE.md` | Konteks lengkap proyek untuk Claude Code |
 
 ## Mencoba tanpa Google (mode contoh)
